@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>学級力アセスメント</title>
-  <!-- print-fix:20260906m bigger-item-radar -->
+  <!-- print-fix:20260906q vertical-stacked-datalabels -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
@@ -705,7 +705,7 @@
     }
     .item-block {
       display: grid;
-      grid-template-columns: minmax(280px, 0.95fr) minmax(0, 1.05fr);
+      grid-template-columns: minmax(320px, 1.15fr) minmax(0, 0.85fr);
       grid-template-areas: "chart table";
       gap: 18px;
       align-items: stretch;
@@ -742,8 +742,8 @@
     }
     .item-charts .chart-wrap {
       flex: 0 1 auto;
-      width: min(100%, 340px);
-      max-width: 340px;
+      width: min(100%, 460px);
+      max-width: 460px;
       margin: 0 auto;
       aspect-ratio: 1;
       position: relative;
@@ -1256,7 +1256,7 @@
       #itemSection {
         grid-row: 2;
         margin: 0 !important;
-        padding: 2.5mm 3mm !important;
+        padding: 2mm 3mm !important;
         border: 1px solid #9bb0b6;
         border-radius: 0;
         box-shadow: none;
@@ -2071,7 +2071,7 @@
             const target = byRatio != null
               ? byRatio
               : Math.max(28, half - labelReserve);
-            const next = Math.min(target, half - 8);
+            const next = Math.min(target, half - 4);
             if (Number.isFinite(next) && next > 0) scale.drawingArea = next;
           } catch (_) { /* ignore */ }
         };
@@ -3967,7 +3967,7 @@
     if (!stages.length) return;
     const col = stages[0].stage.closest(".item-chart-col");
     const colW = col?.clientWidth || stages[0].stage.parentElement?.clientWidth || 320;
-    const side = Math.max(200, Math.min(340, Math.floor(colW * 0.98)));
+    const side = Math.max(220, Math.min(460, Math.floor(colW)));
     stages.forEach(({ stage, i }) => {
       stage.style.width = side + "px";
       stage.style.height = side + "px";
@@ -3989,6 +3989,16 @@
     const isOverall = kind === "overall";
     const isBar = kind === "item-bar";
     const seriesCount = Math.max(1, entries.length);
+    /*
+      複数回を重ねるときの数値ラベル配置。
+      点のまわりに扇状に散らす方式は、値が近いと点自体が密集するため必ず重なる。
+      また斜め方向に積むと、ラベルが横長（幅は高さの2倍以上）なので縦の間隔が足りず重なる。
+      そこで「必ず真下または真上」＝縦一列に、回の順で積む。
+      向きは中心側にして、外側の項目名ラベルを避けつつ空いている三角の内側を使う。
+    */
+    const stackInward = !isBar && seriesCount > 1;
+    const stackStep = isOverall ? 17 : seriesCount >= 4 ? 10.5 : 13;
+    const stackBase = isOverall ? 9 : seriesCount >= 4 ? 2.5 : 4;
 
     return {
       display: true,
@@ -3999,13 +4009,26 @@
         if (isBar) {
           return seriesCount <= 1 ? "end" : ctx.datasetIndex === 0 ? -26 : 26;
         }
-        if (seriesCount <= 1) return "end";
-        const spread = isOverall ? 50 : 40;
-        return -spread / 2 + (spread * ctx.datasetIndex) / (seriesCount - 1);
+        if (!stackInward) return "end";
+        // 頂点方向は -90° + 360°/n * i（0°=右, 時計回り）。
+        // 上側の頂点なら真下(90°)へ、下側の頂点なら真上(-90°)へ積む＝常に中心側の縦一列。
+        const n = (ctx.chart.data.labels && ctx.chart.data.labels.length) || 1;
+        const angle = (-90 + (360 / n) * ctx.dataIndex) * (Math.PI / 180);
+        return Math.sin(angle) < 0 ? 90 : -90;
       },
       offset: (ctx) => {
         if (isBar) return 4 + ctx.datasetIndex * 7;
-        return (isOverall ? 6 : 2) + ctx.datasetIndex * 3;
+        if (!stackInward) return isOverall ? 6 : 2;
+        const want = stackBase + ctx.datasetIndex * stackStep;
+        // 縦に積むので、使えるのは点から中心までの「縦方向」の距離だけ。
+        // それを越えると中心を跨いで反対側へ飛ぶので詰める。
+        const sc = ctx.chart.scales && ctx.chart.scales.r;
+        const el = ctx.element;
+        if (sc && el && Number.isFinite(el.y)) {
+          const room = Math.abs(el.y - sc.yCenter) - 3;
+          if (room > 0) return Math.max(0, Math.min(want, room));
+        }
+        return want;
       },
       backgroundColor: (ctx) => {
         const roundIdx = entries[ctx.datasetIndex]?.i ?? ctx.datasetIndex;
@@ -4015,14 +4038,19 @@
         const roundIdx = entries[ctx.datasetIndex]?.i ?? ctx.datasetIndex;
         return ROUND_COLORS[roundIdx % ROUND_COLORS.length].border;
       },
-      borderWidth: 1,
+      borderWidth: seriesCount >= 4 ? 0.8 : 1,
       borderRadius: 999,
       color: (ctx) => {
         const roundIdx = entries[ctx.datasetIndex]?.i ?? ctx.datasetIndex;
         return ROUND_COLORS[roundIdx % ROUND_COLORS.length].ink;
       },
-      font: { size: isOverall ? 11 : 7.6, weight: "700" },
-      padding: { top: 1, bottom: 1, left: 3, right: 3 },
+      font: {
+        size: isOverall ? (seriesCount >= 4 ? 10 : 11) : seriesCount >= 4 ? 6.6 : 7.6,
+        weight: "700",
+      },
+      padding: seriesCount >= 4
+        ? { top: 0, bottom: 0, left: 2, right: 2 }
+        : { top: 1, bottom: 1, left: 3, right: 3 },
       formatter: (value, ctx) => {
         const roundIdx = entries[ctx.datasetIndex]?.i ?? ctx.datasetIndex;
         const mark = CIRCLED[roundIdx] || String(roundIdx + 1);
@@ -4192,17 +4220,17 @@
         });
         if (isRadar && scales.r) {
           co.aspectRatio = 1;
-          co.layout = { padding: { top: 8, bottom: 10, left: 10, right: 10 } };
-          // 三角は大きめに。項目名は文字を絞って外周へ逃がし、数値バッジとの衝突を避ける
+          // 三角を最大化するため外周余白は最小限に
+          co.layout = { padding: { top: 3, bottom: 4, left: 4, right: 4 } };
           plugins.fixedRadarRadius = {
             enabled: true,
-            radiusRatio: 0.68,
+            radiusRatio: 0.8,
             labelReserve: 28,
           };
           const pl = ensurePlainObject(scales.r, "pointLabels");
-          pl.font = { ...plainCopy(pl.font), size: 8, weight: "700" };
+          pl.font = { ...plainCopy(pl.font), size: 7.5, weight: "700" };
           pl.color = "#0a353a";
-          pl.padding = 14;
+          pl.padding = 11;
           ensurePlainObject(scales.r, "ticks").display = false;
         } else {
           co.layout = { padding: { top: 14, bottom: 8, left: 6, right: 6 } };
@@ -4285,7 +4313,7 @@
           ensurePlainObject(scales.r, "ticks").display = b.tickDisplay !== false;
           plugins.fixedRadarRadius = b.fixedRadarRadius || {
             enabled: true,
-            radiusRatio: 0.62,
+            radiusRatio: 0.78,
             labelReserve: 40,
           };
         } else {
@@ -4896,17 +4924,17 @@
     return {
       ...common,
       layout: {
-        // 長い項目名でも欠けないよう外周余白を共通確保（半径は plugin で固定）
+        // 三角を最大化するため外周余白は最小限（項目ラベルは pointLabels.padding で外へ逃がす）
         padding: multi
-          ? { top: 10, bottom: 22, left: 12, right: 12 }
-          : { top: 8, bottom: 18, left: 10, right: 10 },
+          ? { top: 6, bottom: 12, left: 8, right: 8 }
+          : { top: 5, bottom: 10, left: 7, right: 7 },
       },
       plugins: {
         ...common.plugins,
         fixedRadarRadius: {
           enabled: true,
-          // 三角形を大きめに揃える（残り外周に項目ラベル）
-          radiusRatio: 0.62,
+          // 三角形をできるだけ大きく、全項目同じ大きさに揃える
+          radiusRatio: 0.78,
           labelReserve: 40,
         },
       },
@@ -4918,7 +4946,7 @@
           pointLabels: {
             font: { size: 13, weight: "700" },
             color: "#0a353a",
-            padding: 8,
+            padding: 12,
           },
           grid: { color: "rgba(90,113,121,0.25)" },
           angleLines: { color: "rgba(90,113,121,0.25)" },
