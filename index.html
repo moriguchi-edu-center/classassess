@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>学級力アセスメント</title>
+  <!-- print-fix:20260906m bigger-item-radar -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
@@ -266,6 +267,7 @@
     .chart-box.overall {
       overflow: visible;
       padding: 20px 28px 16px;
+      background: #ffffff;
     }
     .overall-layout {
       display: flex;
@@ -290,7 +292,7 @@
       margin: 0 auto;
       position: relative;
       touch-action: none;
-      background: #fafcfd;
+      background: #ffffff;
     }
     .chart-wrap-overall #chartOverall {
       position: relative;
@@ -703,22 +705,45 @@
     }
     .item-block {
       display: grid;
-      grid-template-columns: minmax(220px, 320px) minmax(0, 1fr);
-      gap: 16px;
-      align-items: center;
+      grid-template-columns: minmax(280px, 0.95fr) minmax(0, 1.05fr);
+      grid-template-areas: "chart table";
+      gap: 18px;
+      align-items: stretch;
       background: #fafcfd;
       border: 1px solid var(--line);
       border-radius: 10px;
       padding: 12px 14px;
     }
-    .item-block h3 {
+    .item-chart-col {
+      grid-area: chart;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-width: 0;
+      min-height: 0;
+      height: 100%;
+      gap: 6px;
+    }
+    .item-table-col {
+      grid-area: table;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      height: 100%;
+    }
+    .item-table-col h3 {
       margin: 0 0 8px;
       font-size: 0.95rem;
-      text-align: center;
+      text-align: left;
+      flex: 0 0 auto;
+      color: #0d3d42;
     }
     .item-charts .chart-wrap {
-      max-width: 300px;
-      width: 100%;
+      flex: 0 1 auto;
+      width: min(100%, 340px);
+      max-width: 340px;
       margin: 0 auto;
       aspect-ratio: 1;
       position: relative;
@@ -726,15 +751,17 @@
     }
     .item-charts .chart-wrap.bar-chart {
       aspect-ratio: 5 / 4;
-      max-width: 320px;
+      max-width: 360px;
+      width: min(100%, 360px);
     }
     .item-block .legend-compact {
       display: flex;
       flex-wrap: wrap;
       gap: 6px 8px;
       justify-content: center;
-      margin: 0 0 6px;
+      margin: 0;
       font-size: 0.78rem;
+      flex: 0 0 auto;
     }
     .item-block .legend-compact .leg-item {
       padding: 3px 8px 3px 6px;
@@ -771,6 +798,8 @@
     }
     .item-side-table {
       overflow-x: auto;
+      flex: 1 1 auto;
+      min-height: 0;
     }
     .item-side-table table {
       width: 100%;
@@ -1172,30 +1201,427 @@
 
     .print-only { display: none; }
 
+    /* 印刷準備中に挿入するグラフ画像（通常は非表示、印刷時・準備中のみ使う） */
+    .print-chart-snap {
+      display: block;
+      position: relative;
+      z-index: 6;
+      margin: 0 auto;
+      background: #fff;
+      object-fit: contain;
+    }
+
     @media print {
-      body {
-        background: #fff;
+      html, body {
+        background: #fff !important;
         color: #000;
+        height: auto;
+        overflow: hidden;
       }
       .no-print { display: none !important; }
-      .print-only { display: block; }
+      .print-only { display: block !important; }
       .modal-overlay { display: none !important; }
-      .wrap { max-width: none; padding: 0; }
-      section.panel {
+      header.app-header { display: none !important; }
+
+      @page {
+        size: A3 landscape;
+        margin: 7mm;
+      }
+
+      /* 左右＝黄金比（φ : 1 ≒ 1.618 : 1）左＝全体、右＝項目別 */
+      .wrap {
+        max-width: none;
+        padding: 0;
+        display: grid;
+        grid-template-columns: 1.618fr 1fr;
+        grid-template-rows: auto minmax(0, 1fr);
+        column-gap: 4mm;
+        row-gap: 1.5mm;
+        width: 100%;
+        height: 283mm;
+        box-sizing: border-box;
+      }
+
+      #printTitle {
+        grid-column: 1 / -1;
+        grid-row: 1;
+      }
+      #printTitle h1 {
+        margin: 0 !important;
+        font-size: 13pt !important;
+        line-height: 1.2;
+      }
+
+      #resultSection,
+      #itemSection {
+        grid-row: 2;
+        margin: 0 !important;
+        padding: 2.5mm 3mm !important;
+        border: 1px solid #9bb0b6;
+        border-radius: 0;
         box-shadow: none;
         break-inside: avoid;
         page-break-inside: avoid;
-        margin-bottom: 10px;
-        padding: 8px;
-        border: 1px solid #ccc;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        height: 100%;
+        background: #fff;
       }
-      .chart-wrap-overall { max-width: 520px; }
-      .item-block { grid-template-columns: 200px 1fr; gap: 8px; padding: 6px; break-inside: avoid; }
-      .item-charts .chart-wrap { max-width: 200px; }
-      header.app-header h1 { font-size: 16pt; }
-      @page {
-        size: A4 landscape;
-        margin: 10mm;
+      #resultSection { grid-column: 1; }
+      #itemSection {
+        grid-column: 2;
+        align-items: stretch;
+        padding-right: 4mm !important;
+      }
+
+      #resultSection > h2,
+      #itemSection > h2.print-only {
+        margin: 0 0 1mm !important;
+        font-size: 10pt;
+        border-left-width: 3px;
+        padding-left: 5px;
+        flex: 0 0 auto;
+      }
+      #itemSection .item-section-head { display: none !important; }
+
+      .force-guide,
+      .chart-hint,
+      .draw-layer,
+      .sticky-layer,
+      .stage-photo,
+      .stage-photo-empty {
+        display: none !important;
+      }
+
+      /* チャートDOM数値は印刷では Canvas datalabels を使う */
+      .value-label-layer {
+        display: none !important;
+      }
+
+      .chart-box.overall {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        padding: 0;
+        overflow: hidden;
+      }
+      .overall-layout {
+        display: grid !important;
+        grid-template-rows: minmax(0, 1fr) auto;
+        grid-template-columns: 1fr;
+        flex: 1 1 auto;
+        min-height: 0;
+        height: 100%;
+        padding: 0;
+        gap: 1.5mm;
+        margin: 0;
+        max-width: none;
+        overflow: hidden;
+        justify-items: stretch;
+      }
+      .overall-workbench {
+        grid-row: 1;
+        display: flex !important;
+        flex-direction: column;
+        align-items: stretch !important;
+        justify-content: stretch !important;
+        width: 100% !important;
+        min-height: 0;
+        overflow: hidden;
+        grid-template-columns: none !important;
+      }
+      .annotate-toolbar {
+        display: none !important;
+        width: 0 !important;
+        min-width: 0 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .overall-main {
+        display: flex !important;
+        flex-direction: column;
+        align-items: center !important;
+        justify-content: center !important;
+        width: 100% !important;
+        max-width: 100%;
+        min-height: 0;
+        flex: 1 1 auto;
+        padding: 1mm !important;
+        box-sizing: border-box;
+        overflow: hidden;
+        margin: 0 auto;
+      }
+
+      /* 左・右とも HTML 凡例を印刷で明示（複数回重ね用） */
+      #legendOverall,
+      #legendItems {
+        display: flex !important;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-items: center;
+        gap: 3px 10px;
+        margin: 0 0 1mm !important;
+        flex: 0 0 auto;
+        width: 100%;
+        box-sizing: border-box;
+      }
+      #legendOverall { order: -1; }
+      #legendOverall .leg-item,
+      #legendItems .leg-item {
+        font-size: 8.5pt;
+        font-weight: 700;
+        padding: 2px 8px 2px 5px;
+        box-shadow: none;
+        border: 1px solid #c5d5db;
+        border-radius: 999px;
+        background: #fff;
+      }
+
+      /* 印刷は canvas を直接表示（画像化しない） */
+      .print-chart-snap { display: none !important; }
+      .chart-wrap-overall #chartOverall,
+      .chart-wrap-overall canvas:not(.draw-layer),
+      .item-charts .chart-wrap canvas {
+        display: block !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+      }
+      .chart-wrap-overall.photo-mode #chartOverall {
+        visibility: visible !important;
+      }
+
+      /* 左：五角形は固定正方形 */
+      .chart-wrap-overall {
+        position: relative;
+        flex: 0 0 168mm !important;
+        width: 168mm !important;
+        height: 168mm !important;
+        min-width: 168mm !important;
+        min-height: 168mm !important;
+        max-width: 168mm !important;
+        max-height: 168mm !important;
+        aspect-ratio: 1 / 1 !important;
+        margin: 0 auto !important;
+        overflow: hidden !important;
+      }
+      .chart-wrap-overall #chartOverall,
+      .chart-wrap-overall canvas:not(.draw-layer) {
+        display: block !important;
+        visibility: visible !important;
+        width: 168mm !important;
+        height: 168mm !important;
+        max-width: none !important;
+        max-height: none !important;
+      }
+
+      .value-summary {
+        grid-row: 2;
+        display: block !important;
+        flex: 0 0 auto;
+        margin: 0 !important;
+        max-width: 100% !important;
+        width: 100% !important;
+        overflow: hidden;
+        justify-self: stretch;
+      }
+      .value-summary table {
+        width: 100%;
+        font-size: 8pt;
+      }
+      .value-summary th,
+      .value-summary td {
+        padding: 2px 4px;
+        border-color: #b7c8ce;
+        vertical-align: middle;
+      }
+      .value-summary td.num {
+        font-size: 9.5pt;
+        vertical-align: middle !important;
+        text-align: center;
+      }
+      .value-summary .item-desc,
+      .value-summary .force-clickable + .item-desc {
+        display: none !important;
+      }
+      .value-summary .force-clickable {
+        font-weight: 700;
+        color: #000;
+        text-decoration: none;
+      }
+
+      /*
+        右：抜本レイアウト
+        - セクション直下に共有凡例（#legendItems）
+        - 各行は「チャート優位」1.35 : 1
+        - 三角は行高×列幅の正方形を JS で均一化
+        - Chart.js 内凡例はオフ（共有 HTML 凡例を使う）
+      */
+      .item-charts {
+        flex: 1 1 auto;
+        display: grid !important;
+        grid-template-rows: repeat(5, minmax(0, 1fr));
+        grid-template-columns: 1fr;
+        gap: 0.6mm;
+        min-height: 0;
+        height: 100%;
+        width: 100%;
+      }
+      .item-block {
+        display: grid !important;
+        grid-template-columns: 56mm minmax(0, 1fr);
+        grid-template-areas: "chart table";
+        gap: 2mm;
+        align-items: center;
+        padding: 0.4mm 1.2mm;
+        min-height: 0;
+        height: 100%;
+        overflow: hidden !important;
+        background: #fff;
+        border: 1px solid #c5d5db;
+        border-radius: 3px;
+        break-inside: avoid;
+        page-break-inside: avoid;
+        box-sizing: border-box;
+      }
+      .item-chart-col {
+        grid-area: chart;
+        display: flex !important;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-height: 0;
+        height: 100%;
+        width: 100%;
+        overflow: visible !important;
+      }
+      .item-table-col {
+        grid-area: table;
+        display: flex !important;
+        flex-direction: column;
+        justify-content: center;
+        min-width: 0;
+        min-height: 0;
+        height: 100%;
+        overflow: hidden;
+      }
+      .item-table-col h3 {
+        display: block !important;
+        margin: 0 0 0.8mm !important;
+        font-size: 8pt;
+        font-weight: 700;
+        color: #0d3d42;
+        text-align: left;
+        line-height: 1.15;
+        flex: 0 0 auto;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      /* 行内の棒グラフ用 HTML 凡例は、セクション共有凡例があるので印刷では隠す */
+      .item-block .legend-compact {
+        display: none !important;
+      }
+      /* 固定mm。height:auto/width:100% は印刷で 0 高になりチャートが消える */
+      .item-charts .chart-wrap {
+        position: relative;
+        flex: 0 0 52mm !important;
+        width: 52mm !important;
+        height: 52mm !important;
+        min-width: 52mm !important;
+        min-height: 52mm !important;
+        max-width: 52mm !important;
+        max-height: 52mm !important;
+        aspect-ratio: 1 / 1 !important;
+        margin: 0 auto;
+        overflow: hidden !important;
+        box-sizing: border-box;
+      }
+      .item-charts .chart-wrap.bar-chart {
+        flex-basis: 42mm !important;
+        height: 42mm !important;
+        min-height: 42mm !important;
+        max-height: 42mm !important;
+        aspect-ratio: 5 / 4 !important;
+      }
+      .item-charts .chart-wrap canvas {
+        display: block !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        width: 52mm !important;
+        height: 52mm !important;
+        max-width: none !important;
+        max-height: none !important;
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+      }
+      .item-charts .chart-wrap.bar-chart canvas {
+        width: 52mm !important;
+        height: 42mm !important;
+      }
+
+      .item-side-table {
+        display: block !important;
+        overflow: visible;
+        min-width: 0;
+        width: 100%;
+        flex: 0 1 auto;
+      }
+      .item-side-table table {
+        width: 100%;
+        font-size: 6.8pt;
+        table-layout: fixed;
+      }
+      .item-side-table th,
+      .item-side-table td {
+        padding: 1px 2.5px;
+        border-color: #b7c8ce;
+        vertical-align: middle;
+      }
+      .item-side-table th {
+        font-size: 6.5pt;
+        background: #e8f1f0 !important;
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+      }
+      .item-side-table td.row-label,
+      .item-side-table th.row-label {
+        white-space: normal !important;
+        width: 58%;
+        text-align: left;
+        vertical-align: middle;
+      }
+      .item-side-table td.num {
+        font-size: 8.5pt;
+        font-weight: 700;
+        vertical-align: middle !important;
+        text-align: center;
+      }
+      .item-side-table .item-name { font-size: 7.2pt; font-weight: 700; }
+      .item-side-table .item-desc {
+        display: block !important;
+        margin-top: 0.4mm;
+        font-size: 5.8pt;
+        font-weight: 500;
+        color: #334850;
+        line-height: 1.25;
+        white-space: normal !important;
+      }
+      .item-side-table .swatch {
+        width: 7px;
+        height: 7px;
+        margin-right: 2px;
+      }
+
+      .value-summary td.num.round-c0,
+      .item-side-table td.num,
+      .leg-item {
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
       }
     }
 
@@ -1611,6 +2037,50 @@
 
   if (typeof Chart !== "undefined" && typeof ChartDataLabels !== "undefined") {
     Chart.register(ChartDataLabels);
+  }
+
+  /**
+   * レーダーの描画半径をラベル文字幅に依存させず固定する。
+   * 項目ラベルは頂点周りに残しつつ、全チャートで三角形の大きさを揃える。
+   */
+  const fixedRadarRadiusPlugin = {
+    id: "fixedRadarRadius",
+    beforeUpdate(chart) {
+      try {
+        // chart.options は解決プロキシなので、生の設定オブジェクトを触る
+        const rootOpts = (chart.config && chart.config.options) || chart.options;
+        const scaleOpts = rootOpts && rootOpts.scales && rootOpts.scales.r;
+        if (!scaleOpts) return;
+        const opts = (rootOpts.plugins && rootOpts.plugins.fixedRadarRadius) || {};
+        if (opts.enabled === false) return;
+        // Chart.js は options.afterFit(scale) または this=scale で呼ぶことがある
+        scaleOpts.afterFit = function afterFitFixedRadius(scaleArg) {
+          try {
+            const scale = scaleArg || this;
+            if (!scale) return;
+            const w = Number(scale.width) || Number(chart.width) || 0;
+            const h = Number(scale.height) || Number(chart.height) || 0;
+            const half = Math.min(w, h) / 2;
+            if (!(half > 0) || !Number.isFinite(half)) return;
+            const reserve = Number(opts.labelReserve);
+            const labelReserve = Number.isFinite(reserve) && reserve > 0
+              ? reserve
+              : Math.max(34, Math.round(half * 0.34));
+            const ratio = Number(opts.radiusRatio);
+            const byRatio = Number.isFinite(ratio) && ratio > 0 ? half * ratio : null;
+            const target = byRatio != null
+              ? byRatio
+              : Math.max(28, half - labelReserve);
+            const next = Math.min(target, half - 8);
+            if (Number.isFinite(next) && next > 0) scale.drawingArea = next;
+          } catch (_) { /* ignore */ }
+        };
+      } catch (_) { /* ignore */ }
+    },
+  };
+
+  if (typeof Chart !== "undefined") {
+    Chart.register(fixedRadarRadiusPlugin);
   }
 
   const ROUND_COLORS = [
@@ -3316,7 +3786,19 @@
     if (el.btnPrint) el.btnPrint.disabled = !showBoard;
   }
 
+  let printingGuard = false;
+  let printGuardTimer = 0;
+
   function refreshAll() {
+    // 印刷残骸（非表示 canvas / !important サイズ）を先に掃除してから描画
+    // ただし印刷中は掃除しない（プレビューのグラフが消える）
+    if (!printingGuard) {
+      try {
+        clearPrintChartSnapshots();
+        clearPrintChartSizes();
+      } catch (_) { /* ignore */ }
+    }
+
     const hasData = rounds.some(Boolean);
     updateSectionVisibility();
     updatePrintTitle();
@@ -3339,15 +3821,699 @@
   }
 
   function updatePrintTitle() {
-    const g = el.metaGrade.value.trim();
-    const c = el.metaClass.value.trim();
-    const t = el.metaTeacher.value.trim();
-    const n = el.metaNote.value.trim();
+    if (!el.printTitle) return;
+    const g = (el.metaGrade && el.metaGrade.value || "").trim();
+    const c = (el.metaClass && el.metaClass.value || "").trim();
+    const t = (el.metaTeacher && el.metaTeacher.value || "").trim();
+    const n = (el.metaNote && el.metaNote.value || "").trim();
     const parts = ["学級力アンケート結果"];
     if (g || c) parts.push([g, c].filter(Boolean).join(" "));
     if (t) parts.push(t);
     if (n) parts.push(n);
     el.printTitle.innerHTML = `<h1 style="margin:0 0 8px;font-size:16pt;">${escapeHtml(parts.join(" ／ "))}</h1>`;
+  }
+
+  function resizeChartsForPrint() {
+    const itemSide = mmToPx(52);
+    const barH = mmToPx(42);
+    const overallSide = mmToPx(168);
+    itemCharts.forEach((ch, i) => {
+      if (!ch) return;
+      const stage = document.getElementById(`itemStage${i}`);
+      const isBar = stage && stage.classList.contains("bar-chart");
+      const w = isBar ? itemSide : itemSide;
+      const h = isBar ? barH : itemSide;
+      try {
+        ch.resize(w, h);
+        ch.update("none");
+      } catch (_) { /* ignore */ }
+    });
+    if (overallChart) {
+      try {
+        overallChart.resize(overallSide, overallSide);
+        overallChart.update("none");
+      } catch (_) { /* ignore */ }
+    }
+  }
+
+  let printChartBackup = null;
+  const printSizedStages = [];
+
+  /*
+    印刷中ガード。
+    Chrome/Edge の matchMedia("print") はプレビューを閉じた時ではなく、
+    プレビュー用レイアウトを計算し終えた直後に matches:false へ戻る。
+    そこで画面復元（= グラフの作り直し）を走らせると、プレビューの再描画時に
+    canvas が作り直し直後の空状態／画面サイズになり、印刷結果が白紙になる。
+    復元は afterprint（＋フォーカス復帰のフォールバック）だけで行う。
+  */
+  function beginPrintGuard() {
+    printingGuard = true;
+    clearTimeout(printGuardTimer);
+  }
+
+  function endPrintGuard() {
+    if (!printingGuard) return;
+    clearTimeout(printGuardTimer);
+    printGuardTimer = setTimeout(() => {
+      printingGuard = false;
+      recoverScreenCharts();
+    }, 400);
+  }
+
+  function resetStageInlineSize(stage) {
+    if (!stage) return;
+    ["width", "height", "min-width", "min-height", "max-width", "max-height", "flex"].forEach((prop) => {
+      stage.style.removeProperty(prop);
+    });
+    stage.querySelectorAll("canvas").forEach((canvas) => {
+      canvas.classList.remove("print-hide-for-snap");
+      ["width", "height", "display", "visibility", "max-width", "max-height"].forEach((prop) => {
+        canvas.style.removeProperty(prop);
+      });
+    });
+    stage.querySelectorAll("img.print-chart-snap").forEach((img) => img.remove());
+  }
+
+  function clearPrintChartSizes() {
+    while (printSizedStages.length) {
+      resetStageInlineSize(printSizedStages.pop());
+    }
+    itemCharts.forEach((_, i) => resetStageInlineSize(document.getElementById(`itemStage${i}`)));
+    resetStageInlineSize(document.getElementById("overallStage"));
+    if (el.itemCharts) el.itemCharts.style.gridTemplateRows = "";
+  }
+
+  function applyStageBox(stage, wPx, hPx) {
+    if (!stage || !(wPx > 0) || !(hPx > 0)) return;
+    // !important は使わない（印刷後に画面CSSを潰してグラフが消える原因になる）
+    const w = Math.floor(wPx) + "px";
+    const h = Math.floor(hPx) + "px";
+    stage.style.width = w;
+    stage.style.height = h;
+    stage.style.minWidth = w;
+    stage.style.minHeight = h;
+    stage.style.maxWidth = w;
+    stage.style.maxHeight = h;
+    stage.style.flex = "0 0 auto";
+    printSizedStages.push(stage);
+  }
+
+  function mmToPx(mm) {
+    return Math.round(mm * (96 / 25.4));
+  }
+
+  function applyPrintChartSizes() {
+    // 測定に頼らず、印刷CSSと同じ固定mmをpxで明示（高さ0崩れを防ぐ）
+    itemCharts.forEach((_, i) => resetStageInlineSize(document.getElementById(`itemStage${i}`)));
+    resetStageInlineSize(document.getElementById("overallStage"));
+    printSizedStages.length = 0;
+
+    const count = Math.max(1, itemCharts.filter(Boolean).length);
+    if (el.itemCharts) {
+      el.itemCharts.style.gridTemplateRows = `repeat(${count}, minmax(0, 1fr))`;
+    }
+
+    const itemSide = mmToPx(52);
+    const barH = mmToPx(42);
+    const overallSide = mmToPx(168);
+
+    itemCharts.forEach((_, i) => {
+      const stage = document.getElementById(`itemStage${i}`);
+      if (!stage) return;
+      if (stage.classList.contains("bar-chart")) {
+        applyStageBox(stage, itemSide, barH);
+      } else {
+        applyStageBox(stage, itemSide, itemSide);
+      }
+    });
+
+    const overall = document.getElementById("overallStage");
+    if (overall && overallChart) {
+      applyStageBox(overall, overallSide, overallSide);
+    }
+
+    void document.body.offsetHeight;
+  }
+
+  /** 画面表示でも三角の外枠を全項目同じpxに揃える */
+  function syncScreenItemRadarSizes() {
+    if (window.matchMedia("print").matches) return;
+    const stages = [];
+    itemCharts.forEach((_, i) => {
+      const stage = document.getElementById(`itemStage${i}`);
+      if (stage && !stage.classList.contains("bar-chart")) stages.push({ stage, i });
+    });
+    if (!stages.length) return;
+    const col = stages[0].stage.closest(".item-chart-col");
+    const colW = col?.clientWidth || stages[0].stage.parentElement?.clientWidth || 320;
+    const side = Math.max(200, Math.min(340, Math.floor(colW * 0.98)));
+    stages.forEach(({ stage, i }) => {
+      stage.style.width = side + "px";
+      stage.style.height = side + "px";
+      stage.style.maxWidth = side + "px";
+      stage.style.maxHeight = side + "px";
+      const ch = itemCharts[i];
+      if (ch) {
+        try {
+          ch.resize(side, side);
+          ch.update("none");
+        } catch (_) { /* ignore */ }
+      }
+      requestAnimationFrame(() => layoutItemValueLabels(i));
+    });
+  }
+
+  function printDataLabelsOptions(kind) {
+    const entries = activeRoundEntries();
+    const isOverall = kind === "overall";
+    const isBar = kind === "item-bar";
+    const seriesCount = Math.max(1, entries.length);
+
+    return {
+      display: true,
+      clamp: false,
+      clip: false,
+      anchor: isBar ? "end" : "center",
+      align: (ctx) => {
+        if (isBar) {
+          return seriesCount <= 1 ? "end" : ctx.datasetIndex === 0 ? -26 : 26;
+        }
+        if (seriesCount <= 1) return "end";
+        const spread = isOverall ? 50 : 40;
+        return -spread / 2 + (spread * ctx.datasetIndex) / (seriesCount - 1);
+      },
+      offset: (ctx) => {
+        if (isBar) return 4 + ctx.datasetIndex * 7;
+        return (isOverall ? 6 : 2) + ctx.datasetIndex * 3;
+      },
+      backgroundColor: (ctx) => {
+        const roundIdx = entries[ctx.datasetIndex]?.i ?? ctx.datasetIndex;
+        return ROUND_COLORS[roundIdx % ROUND_COLORS.length].softBg;
+      },
+      borderColor: (ctx) => {
+        const roundIdx = entries[ctx.datasetIndex]?.i ?? ctx.datasetIndex;
+        return ROUND_COLORS[roundIdx % ROUND_COLORS.length].border;
+      },
+      borderWidth: 1,
+      borderRadius: 999,
+      color: (ctx) => {
+        const roundIdx = entries[ctx.datasetIndex]?.i ?? ctx.datasetIndex;
+        return ROUND_COLORS[roundIdx % ROUND_COLORS.length].ink;
+      },
+      font: { size: isOverall ? 11 : 7.6, weight: "700" },
+      padding: { top: 1, bottom: 1, left: 3, right: 3 },
+      formatter: (value, ctx) => {
+        const roundIdx = entries[ctx.datasetIndex]?.i ?? ctx.datasetIndex;
+        const mark = CIRCLED[roundIdx] || String(roundIdx + 1);
+        if (isOverall) return `${mark}${Math.round(Number(value) * 10) / 10}%`;
+        return `${mark}${(Math.round(Number(value) * 10) / 10).toFixed(1)}`;
+      },
+    };
+  }
+
+  function snapshotDatasetDatalabels(chart) {
+    return (chart.data.datasets || []).map((ds) => ds.datalabels || null);
+  }
+
+  function clearDatasetDatalabels(chart) {
+    (chart.data.datasets || []).forEach((ds) => {
+      ds.datalabels = {};
+    });
+  }
+
+  function restoreDatasetDatalabels(chart, snapshots) {
+    if (!chart || !snapshots) return;
+    (chart.data.datasets || []).forEach((ds, i) => {
+      if (snapshots[i] == null) delete ds.datalabels;
+      else ds.datalabels = snapshots[i];
+    });
+  }
+
+  /*
+    Chart.js v4 の chart.options は「解決プロキシ」であって素のオブジェクトではない。
+    chart.options.plugins = chart.options.plugins || {} のように読んだ値を書き戻すと、
+    設定スコープの中にプロキシ自身が入り込み、以後の解決で自己参照して
+    「Recursion detected: _scriptable->_scriptable」で描画が全部止まる。
+    印刷用の書き換えは必ず生の chart.config.options に対して行う。
+  */
+  function rawChartOptions(chart) {
+    if (!chart) return null;
+    if (chart.config && chart.config.options) return chart.config.options;
+    return null;
+  }
+
+  /** parent[key] が素のオブジェクトであることを保証する（プロキシを書き戻さない） */
+  function ensurePlainObject(parent, key) {
+    if (!parent) return null;
+    const cur = parent[key];
+    if (!cur || typeof cur !== "object" || Array.isArray(cur)) parent[key] = {};
+    return parent[key];
+  }
+
+  /** プロキシ由来の内部キー（_scriptable など）を落とした浅いコピー */
+  function plainCopy(obj) {
+    const out = {};
+    if (!obj || typeof obj !== "object") return out;
+    Object.keys(obj).forEach((k) => {
+      if (k.charAt(0) === "_") return;
+      out[k] = obj[k];
+    });
+    return out;
+  }
+
+  function applyPrintChartOptions() {
+    // スナップショットは1回だけ。印刷オプション本体は毎回適用する
+    const first = !printChartBackup;
+    if (first) printChartBackup = { overall: null, items: [] };
+
+    const o = rawChartOptions(overallChart);
+    if (overallChart && o) {
+      try {
+        const layout = ensurePlainObject(o, "layout");
+        const plugins = ensurePlainObject(o, "plugins");
+        const legend = ensurePlainObject(plugins, "legend");
+        const r = o.scales && o.scales.r;
+        if (first) {
+          printChartBackup.overall = {
+            padding: plainCopy(layout.padding),
+            pointFontSize: r?.pointLabels?.font?.size,
+            pointPadding: r?.pointLabels?.padding,
+            tickFontSize: r?.ticks?.font?.size,
+            legendDisplay: legend.display,
+            datalabelsDisplay: !!(plugins.datalabels && plugins.datalabels.display),
+            datasetDatalabels: snapshotDatasetDatalabels(overallChart),
+            fixedRadarRadius: plugins.fixedRadarRadius ? plainCopy(plugins.fixedRadarRadius) : null,
+            responsive: o.responsive,
+            maintainAspectRatio: o.maintainAspectRatio,
+            animation: o.animation,
+          };
+        }
+        layout.padding = { top: 20, bottom: 24, left: 26, right: 26 };
+        if (r) {
+          const pl = ensurePlainObject(r, "pointLabels");
+          pl.font = { ...plainCopy(pl.font), size: 12, weight: "700" };
+          // 五角形はラベルを頂点寄りに（padding を詰め、半径を広げる）
+          pl.padding = 2;
+          const tk = ensurePlainObject(r, "ticks");
+          tk.font = { ...plainCopy(tk.font), size: 8 };
+        }
+        // 左は HTML 凡例（#legendOverall）を使う
+        legend.display = false;
+        o.responsive = false;
+        o.maintainAspectRatio = false;
+        o.animation = false;
+        plugins.fixedRadarRadius = {
+          enabled: true,
+          radiusRatio: 0.72,
+          labelReserve: 44,
+        };
+        clearDatasetDatalabels(overallChart);
+        plugins.datalabels = printDataLabelsOptions("overall");
+        overallChart.update("none");
+      } catch (err) {
+        console.error("applyPrintChartOptions overall", err);
+      }
+    }
+
+    itemCharts.forEach((ch, i) => {
+      const co = rawChartOptions(ch);
+      if (!ch || !co) return;
+      try {
+        const isRadar = ch.config.type === "radar";
+        const plugins = ensurePlainObject(co, "plugins");
+        // ...common.plugins の浅いコピーで legend が全チャート共有になっているので、
+        // ここで自分専用のオブジェクトに切り離してから書き換える
+        const legend = plugins.legend = plainCopy(plugins.legend);
+        const scales = co.scales || {};
+        if (first) {
+          printChartBackup.items[i] = {
+            isRadar,
+            padding: co.layout ? plainCopy(co.layout.padding) : null,
+            legendDisplay: legend.display,
+            pointFontSize: isRadar ? scales.r?.pointLabels?.font?.size : null,
+            pointPadding: isRadar ? scales.r?.pointLabels?.padding : null,
+            pointColor: isRadar ? scales.r?.pointLabels?.color : null,
+            tickDisplay: isRadar ? scales.r?.ticks?.display : null,
+            xFont: !isRadar ? scales.x?.ticks?.font?.size : null,
+            yFont: !isRadar ? scales.y?.ticks?.font?.size : null,
+            yTitle: !isRadar ? scales.y?.title?.display : null,
+            datalabelsDisplay: !!(plugins.datalabels && plugins.datalabels.display),
+            datasetDatalabels: snapshotDatasetDatalabels(ch),
+            fixedRadarRadius: isRadar && plugins.fixedRadarRadius
+              ? plainCopy(plugins.fixedRadarRadius)
+              : null,
+            responsive: co.responsive,
+            maintainAspectRatio: co.maintainAspectRatio,
+            animation: co.animation,
+            aspectRatio: co.aspectRatio,
+            datasetStyles: (ch.data.datasets || []).map((ds) => ({
+              borderWidth: ds.borderWidth,
+              pointRadius: ds.pointRadius,
+              pointHoverRadius: ds.pointHoverRadius,
+              pointBorderWidth: ds.pointBorderWidth,
+            })),
+          };
+        }
+        // 右はセクション共有 HTML 凡例（#legendItems）→ Canvas 内凡例はオフ
+        legend.display = false;
+        co.responsive = false;
+        co.maintainAspectRatio = false;
+        co.animation = false;
+        clearDatasetDatalabels(ch);
+        plugins.datalabels = printDataLabelsOptions(isRadar ? "item" : "item-bar");
+        (ch.data.datasets || []).forEach((ds) => {
+          ds.borderWidth = 2;
+          if (isRadar) {
+            ds.pointRadius = 2.5;
+            ds.pointHoverRadius = 3.5;
+            ds.pointBorderWidth = 1.4;
+          }
+        });
+        if (isRadar && scales.r) {
+          co.aspectRatio = 1;
+          co.layout = { padding: { top: 8, bottom: 10, left: 10, right: 10 } };
+          // 三角は大きめに。項目名は文字を絞って外周へ逃がし、数値バッジとの衝突を避ける
+          plugins.fixedRadarRadius = {
+            enabled: true,
+            radiusRatio: 0.68,
+            labelReserve: 28,
+          };
+          const pl = ensurePlainObject(scales.r, "pointLabels");
+          pl.font = { ...plainCopy(pl.font), size: 8, weight: "700" };
+          pl.color = "#0a353a";
+          pl.padding = 14;
+          ensurePlainObject(scales.r, "ticks").display = false;
+        } else {
+          co.layout = { padding: { top: 14, bottom: 8, left: 6, right: 6 } };
+          if (scales.x?.ticks) {
+            scales.x.ticks.font = { ...plainCopy(scales.x.ticks.font), size: 8, weight: "600" };
+          }
+          if (scales.y?.ticks) {
+            scales.y.ticks.font = { ...plainCopy(scales.y.ticks.font), size: 7 };
+          }
+          if (scales.y?.title) scales.y.title.display = false;
+        }
+        ch.update("none");
+      } catch (err) {
+        console.error("applyPrintChartOptions item", i, err);
+      }
+    });
+  }
+
+  function restorePrintChartOptions() {
+    if (!printChartBackup) return;
+
+    const o = rawChartOptions(overallChart);
+    if (overallChart && o && printChartBackup.overall) {
+      try {
+        const b = printChartBackup.overall;
+        const r = o.scales && o.scales.r;
+        ensurePlainObject(o, "layout").padding = b.padding;
+        if (r) {
+          const pl = ensurePlainObject(r, "pointLabels");
+          pl.font = { ...plainCopy(pl.font), size: b.pointFontSize, weight: "600" };
+          pl.padding = b.pointPadding;
+          const tk = ensurePlainObject(r, "ticks");
+          tk.font = { ...plainCopy(tk.font), size: b.tickFontSize };
+        }
+        const plugins = ensurePlainObject(o, "plugins");
+        ensurePlainObject(plugins, "legend").display = b.legendDisplay;
+        restoreDatasetDatalabels(overallChart, b.datasetDatalabels);
+        plugins.datalabels = { display: !!b.datalabelsDisplay };
+        plugins.fixedRadarRadius = b.fixedRadarRadius || {
+          enabled: true,
+          radiusRatio: 0.58,
+          labelReserve: 56,
+        };
+        if (b.responsive != null) o.responsive = b.responsive;
+        if (b.maintainAspectRatio != null) o.maintainAspectRatio = b.maintainAspectRatio;
+        if (b.animation != null) o.animation = b.animation;
+        overallChart.update("none");
+      } catch (err) {
+        console.error("restore overall", err);
+      }
+    }
+
+    (printChartBackup.items || []).forEach((b, i) => {
+      const ch = itemCharts[i];
+      const co = rawChartOptions(ch);
+      if (!ch || !co || !b) return;
+      try {
+        const plugins = ensurePlainObject(co, "plugins");
+        const legend = plugins.legend = plainCopy(plugins.legend);
+        legend.display = b.legendDisplay;
+        restoreDatasetDatalabels(ch, b.datasetDatalabels);
+        plugins.datalabels = { display: !!b.datalabelsDisplay };
+        if (b.datasetStyles) {
+          (ch.data.datasets || []).forEach((ds, di) => {
+            const st = b.datasetStyles[di];
+            if (!st) return;
+            ds.borderWidth = st.borderWidth;
+            ds.pointRadius = st.pointRadius;
+            ds.pointHoverRadius = st.pointHoverRadius;
+            ds.pointBorderWidth = st.pointBorderWidth;
+          });
+        }
+        const scales = co.scales || {};
+        if (b.isRadar && scales.r) {
+          co.layout = { padding: b.padding || { top: 12, bottom: 22, left: 14, right: 14 } };
+          const pl = ensurePlainObject(scales.r, "pointLabels");
+          pl.font = { ...plainCopy(pl.font), size: b.pointFontSize || 11 };
+          pl.padding = b.pointPadding ?? 10;
+          if (b.pointColor != null) pl.color = b.pointColor;
+          ensurePlainObject(scales.r, "ticks").display = b.tickDisplay !== false;
+          plugins.fixedRadarRadius = b.fixedRadarRadius || {
+            enabled: true,
+            radiusRatio: 0.62,
+            labelReserve: 40,
+          };
+        } else {
+          co.layout = { padding: b.padding || { top: 12, bottom: 8, left: 8, right: 8 } };
+          if (scales.x?.ticks) {
+            scales.x.ticks.font = { ...plainCopy(scales.x.ticks.font), size: b.xFont || 11 };
+          }
+          if (scales.y?.ticks) {
+            scales.y.ticks.font = { ...plainCopy(scales.y.ticks.font), size: b.yFont || 11 };
+          }
+          if (scales.y?.title) scales.y.title.display = b.yTitle !== false;
+        }
+        if (b.responsive != null) co.responsive = b.responsive;
+        if (b.maintainAspectRatio != null) co.maintainAspectRatio = b.maintainAspectRatio;
+        if (b.animation != null) co.animation = b.animation;
+        if (b.aspectRatio != null) co.aspectRatio = b.aspectRatio;
+        else delete co.aspectRatio;
+        ch.update("none");
+      } catch (err) {
+        console.error("restore item", i, err);
+      }
+    });
+
+    printChartBackup = null;
+    clearPrintChartSnapshots();
+    clearPrintChartSizes();
+  }
+
+  function clearPrintChartSnapshots() {
+    document.querySelectorAll("img.print-chart-snap").forEach((img) => img.remove());
+    document.querySelectorAll("canvas.print-hide-for-snap, #chartOverall, .item-charts canvas").forEach((canvas) => {
+      canvas.classList.remove("print-hide-for-snap");
+      canvas.style.removeProperty("display");
+      canvas.style.removeProperty("visibility");
+      canvas.style.removeProperty("width");
+      canvas.style.removeProperty("height");
+    });
+  }
+
+  /** 印刷後／キャンセル後に画面のグラフを必ず復元する */
+  function recoverScreenCharts() {
+    // 印刷中に呼ばれるとプレビューのグラフを壊すので何もしない
+    if (printingGuard) return;
+    try {
+      clearPrintChartSnapshots();
+      clearPrintChartSizes();
+    } catch (_) { /* ignore */ }
+    if (printChartBackup) {
+      try {
+        restorePrintChartOptions();
+      } catch (err) {
+        console.error("recover restorePrintChartOptions", err);
+        printChartBackup = null;
+      }
+    }
+    // オプション復元だけでは足りないことがあるので再描画
+    try {
+      if (rounds.some(Boolean)) {
+        if (boardMode === "chart") renderOverallChart();
+        renderItemCharts();
+        renderLegend();
+        applyBoardMode();
+      }
+    } catch (err) {
+      console.error("recoverScreenCharts redraw", err);
+    }
+  }
+
+  function canvasHasDrawing(canvas) {
+    if (!canvas || !(canvas.width > 2) || !(canvas.height > 2)) return false;
+    try {
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      const step = Math.max(1, Math.floor(Math.min(canvas.width, canvas.height) / 24));
+      const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      for (let y = 0; y < canvas.height; y += step) {
+        for (let x = 0; x < canvas.width; x += step) {
+          const i = (y * canvas.width + x) * 4;
+          const a = data[i + 3];
+          if (a < 8) continue;
+          if (data[i] < 248 || data[i + 1] < 248 || data[i + 2] < 248) return true;
+        }
+      }
+    } catch (_) {
+      return true;
+    }
+    return false;
+  }
+
+  /** 印刷用: 描画内容があるときだけ PNG 化。空なら "" を返し canvas を隠さない */
+  function captureChartDataUrl(chart, targetW, targetH) {
+    if (!chart || !chart.canvas) return "";
+    const prev = {
+      responsive: chart.options.responsive,
+      maintainAspectRatio: chart.options.maintainAspectRatio,
+      animation: chart.options.animation,
+    };
+    try {
+      chart.options.responsive = false;
+      chart.options.maintainAspectRatio = false;
+      chart.options.animation = false;
+      const w = Math.max(280, Math.min(Math.floor(targetW || 400), 900));
+      const h = Math.max(280, Math.min(Math.floor(targetH || 400), 900));
+      chart.resize(w, h);
+      chart.update("none");
+      if (typeof chart.draw === "function") chart.draw();
+    } catch (err) {
+      console.error("captureChartDataUrl draw", err);
+    }
+
+    const src = chart.canvas;
+    let dataUrl = "";
+    if (canvasHasDrawing(src)) {
+      const outW = Math.max(2, Math.floor(targetW || src.width || 400));
+      const outH = Math.max(2, Math.floor(targetH || src.height || 400));
+      const out = document.createElement("canvas");
+      out.width = outW;
+      out.height = outH;
+      const ctx = out.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, outW, outH);
+      try {
+        ctx.drawImage(src, 0, 0, outW, outH);
+        if (canvasHasDrawing(out)) dataUrl = out.toDataURL("image/png");
+      } catch (err) {
+        console.error("captureChartDataUrl drawImage", err);
+      }
+    }
+
+    try {
+      chart.options.responsive = prev.responsive;
+      chart.options.maintainAspectRatio = prev.maintainAspectRatio;
+      chart.options.animation = prev.animation;
+      if (targetW > 0 && targetH > 0) {
+        chart.resize(Math.floor(targetW), Math.floor(targetH));
+        chart.update("none");
+      }
+    } catch (_) { /* ignore */ }
+
+    return dataUrl;
+  }
+
+  function placePrintSnapshot(stage, dataUrl, snapClass, wPx, hPx) {
+    if (!stage || !dataUrl || dataUrl.length < 128) return false;
+    stage.querySelectorAll("img.print-chart-snap").forEach((n) => n.remove());
+    const img = document.createElement("img");
+    img.className = "print-chart-snap " + snapClass;
+    img.alt = "グラフ";
+    img.src = dataUrl;
+    img.width = wPx;
+    img.height = hPx;
+    img.style.setProperty("width", wPx + "px", "important");
+    img.style.setProperty("height", hPx + "px", "important");
+    img.style.setProperty("display", "block", "important");
+    img.style.setProperty("position", "relative", "important");
+    img.style.setProperty("z-index", "6", "important");
+    img.style.setProperty("margin", "0 auto", "important");
+    img.style.setProperty("background", "#fff", "important");
+
+    const chartCanvas =
+      (stage.id === "overallStage" && document.getElementById("chartOverall")) ||
+      stage.querySelector("canvas:not(.draw-layer)");
+    if (chartCanvas) {
+      chartCanvas.classList.add("print-hide-for-snap");
+      stage.insertBefore(img, chartCanvas);
+    } else {
+      stage.appendChild(img);
+    }
+    return true;
+  }
+
+  function snapshotChartsForPrint(force = false) {
+    const existing = document.querySelectorAll("img.print-chart-snap").length;
+    if (!force && existing > 0) return existing;
+
+    clearPrintChartSnapshots();
+    const itemSide = mmToPx(52);
+    const barH = mmToPx(42);
+    const overallSide = mmToPx(168);
+    let ok = 0;
+
+    if (overallChart) {
+      const stage = document.getElementById("overallStage");
+      const url = captureChartDataUrl(overallChart, overallSide, overallSide);
+      if (url && placePrintSnapshot(stage, url, "is-overall", overallSide, overallSide)) ok += 1;
+    }
+    itemCharts.forEach((ch, i) => {
+      if (!ch) return;
+      const stage = document.getElementById(`itemStage${i}`);
+      if (!stage) return;
+      const isBar = stage.classList.contains("bar-chart");
+      const w = itemSide;
+      const h = isBar ? barH : itemSide;
+      const url = captureChartDataUrl(ch, w, h);
+      if (url && placePrintSnapshot(stage, url, isBar ? "is-item-bar" : "is-item", w, h)) ok += 1;
+    });
+    return ok;
+  }
+
+  function forceDrawChart(ch) {
+    if (!ch) return;
+    try {
+      ch.update("none");
+      if (typeof ch.draw === "function") ch.draw();
+    } catch (_) { /* ignore */ }
+  }
+
+  function preparePrintLayout() {
+    try {
+      updatePrintTitle();
+    } catch (err) {
+      console.error("updatePrintTitle", err);
+    }
+    // canvas を直接印刷（空のスナップ画像で隠さない）
+    clearPrintChartSnapshots();
+    try {
+      applyPrintChartOptions();
+      applyPrintChartSizes();
+      resizeChartsForPrint();
+      void document.body.offsetHeight;
+      forceDrawChart(overallChart);
+      itemCharts.forEach(forceDrawChart);
+      resizeChartsForPrint();
+      forceDrawChart(overallChart);
+      itemCharts.forEach(forceDrawChart);
+    } catch (err) {
+      console.error("preparePrintLayout", err);
+      clearPrintChartSnapshots();
+    }
   }
 
   function destroyCharts() {
@@ -3622,12 +4788,12 @@
       data,
       borderColor: c.border,
       backgroundColor: c.fill,
-      borderWidth: 2.5,
+      borderWidth: kind === "item" ? 2 : 2.5,
       pointBackgroundColor: "#fff",
       pointBorderColor: c.border,
-      pointBorderWidth: 2,
-      pointRadius: kind === "item" ? 3.5 : 5,
-      pointHoverRadius: kind === "item" ? 5 : 6,
+      pointBorderWidth: kind === "item" ? 1.75 : 2,
+      pointRadius: kind === "item" ? 3 : 5,
+      pointHoverRadius: kind === "item" ? 4.5 : 6,
       fill: true,
       datalabels: {
         color: c.ink,
@@ -3730,16 +4896,30 @@
     return {
       ...common,
       layout: {
+        // 長い項目名でも欠けないよう外周余白を共通確保（半径は plugin で固定）
         padding: multi
-          ? { top: 18, bottom: 28, left: 20, right: 20 }
-          : { top: 12, bottom: 22, left: 14, right: 14 },
+          ? { top: 10, bottom: 22, left: 12, right: 12 }
+          : { top: 8, bottom: 18, left: 10, right: 10 },
+      },
+      plugins: {
+        ...common.plugins,
+        fixedRadarRadius: {
+          enabled: true,
+          // 三角形を大きめに揃える（残り外周に項目ラベル）
+          radiusRatio: 0.62,
+          labelReserve: 40,
+        },
       },
       scales: {
         r: {
           min: 0,
           max: 4,
-          ticks: { stepSize: 1, backdropColor: "transparent" },
-          pointLabels: { font: { size: 11 }, padding: 10 },
+          ticks: { stepSize: 1, backdropColor: "transparent", display: true },
+          pointLabels: {
+            font: { size: 13, weight: "700" },
+            color: "#0a353a",
+            padding: 8,
+          },
           grid: { color: "rgba(90,113,121,0.25)" },
           angleLines: { color: "rgba(90,113,121,0.25)" },
         },
@@ -3799,9 +4979,11 @@
     );
   }
 
-  function resolveLabelCollisions(items, stageW, stageH) {
-    const pad = 4;
-    for (let iter = 0; iter < 60; iter++) {
+  function resolveLabelCollisions(items, stageW, stageH, opts = {}) {
+    const pad = opts.pad ?? 3;
+    const push = opts.push ?? 2.2;
+    const maxDrift = opts.maxDrift ?? 36;
+    for (let iter = 0; iter < 40; iter++) {
       let moved = false;
       for (let i = 0; i < items.length; i++) {
         for (let j = i + 1; j < items.length; j++) {
@@ -3822,7 +5004,6 @@
           }
           vx /= dist;
           vy /= dist;
-          const push = 3.5;
           if (!a.pinned) {
             a.x -= vx * push;
             a.y -= vy * push;
@@ -3836,8 +5017,22 @@
         }
       }
       items.forEach((it) => {
-        it.x = Math.max(2, Math.min(it.x, stageW - it.w - 2));
-        it.y = Math.max(2, Math.min(it.y, stageH - it.h - 2));
+        // 頂点から離れすぎないよう制限
+        if (Number.isFinite(it.baseX) && Number.isFinite(it.baseY) && !it.pinned) {
+          const cx = it.x + it.w / 2;
+          const cy = it.y + it.h / 2;
+          let dx = cx - it.baseX;
+          let dy = cy - it.baseY;
+          const d = Math.hypot(dx, dy);
+          if (d > maxDrift) {
+            dx = (dx / d) * maxDrift;
+            dy = (dy / d) * maxDrift;
+            it.x = it.baseX + dx - it.w / 2;
+            it.y = it.baseY + dy - it.h / 2;
+          }
+        }
+        it.x = Math.max(1, Math.min(it.x, stageW - it.w - 1));
+        it.y = Math.max(1, Math.min(it.y, stageH - it.h - 1));
       });
       if (!moved) break;
     }
@@ -3988,9 +5183,15 @@
       valueLabelDataSigByScope.set(scope, dataSig);
     }
 
-    const stageW = stage.clientWidth;
-    const stageH = stage.clientHeight;
-    if (stageW < 8 || stageH < 8) return;
+    const stageW = stage.clientWidth || stage.offsetWidth;
+    const stageH = stage.clientHeight || stage.offsetHeight;
+    if (stageW < 8 || stageH < 8) {
+      const retries = (opts._sizeRetries || 0) + 1;
+      if (retries <= 8) {
+        requestAnimationFrame(() => layoutChartValueLabels({ ...opts, _sizeRetries: retries }));
+      }
+      return;
+    }
     const radarScale = chart.scales && chart.scales.r;
     const isBar = !radarScale && !!(chart.scales && chart.scales.y);
     if (!radarScale && !isBar) return;
@@ -3998,6 +5199,7 @@
     const cy = radarScale ? radarScale.yCenter : 0;
     const n = entries.length;
     const labelClass = compact ? "value-label value-label-sm" : "value-label";
+    const tiny = Math.min(stageW, stageH) < 180;
 
     const preferred = [];
     entries.forEach(({ i: roundIdx, r }, di) => {
@@ -4015,7 +5217,7 @@
         let baseY;
         if (isBar) {
           baseX = x;
-          baseY = y - 12;
+          baseY = y - (tiny ? 8 : 12);
         } else {
           let ux = x - cx;
           let uy = y - cy;
@@ -4024,13 +5226,12 @@
           uy /= len;
           const px = -uy;
           const py = ux;
-          const t = Math.min(Math.max(v / maxVal, 0), 1);
-          const inward = (compact ? 10 : 20) + t * (compact ? 4 : 8);
-          const sideGap = compact ? (n >= 3 ? 18 : 14) : (n >= 3 ? 34 : 30);
+          // 頂点の少し外側に置く（内側へ逃がすと端へ飛んで見える）
+          const out = tiny ? 9 : compact ? 11 : 14;
+          const sideGap = tiny ? 7 : compact ? 9 : 12;
           const side = (di - (n - 1) / 2) * sideGap;
-          const radialBias = compact ? (di - (n - 1) / 2) * 2 : 0;
-          baseX = x - ux * (inward + radialBias) + px * side;
-          baseY = y - uy * (inward + radialBias) + py * side;
+          baseX = x + ux * out + px * side;
+          baseY = y + uy * out + py * side;
         }
         preferred.push({
           key: valueLabelKey(scope, roundIdx, pi),
@@ -4051,42 +5252,43 @@
     measure.style.visibility = "hidden";
     measure.style.position = "absolute";
     layer.appendChild(measure);
-    const fresh = [];
+
+    const autoItems = [];
     preferred.forEach((p) => {
       measure.innerHTML = `<span class="vl-round">${p.roundIdx + 1}</span><span class="vl-num">${p.text}</span>`;
       measure.style.setProperty("--vl-bg", p.softBg);
       measure.style.setProperty("--vl-border", p.color);
       measure.style.setProperty("--vl-ink", p.ink);
-      const w = Math.max(compact ? 28 : 44, measure.offsetWidth);
-      const h = Math.max(compact ? 14 : 24, measure.offsetHeight);
-      const hasOff = valueLabelOffsets.has(p.key);
-      const off = hasOff ? valueLabelOffsets.get(p.key) : { dx: 0, dy: 0 };
+      const w = Math.max(tiny || compact ? 24 : 44, measure.offsetWidth);
+      const h = Math.max(tiny || compact ? 12 : 24, measure.offsetHeight);
+      const userOff = valueLabelOffsets.get(p.key);
+      const pinned = !!userOff;
+      const dx = userOff ? userOff.dx : 0;
+      const dy = userOff ? userOff.dy : 0;
       const item = {
         ...p,
         w,
         h,
-        x: p.baseX + off.dx - w / 2,
-        y: p.baseY + off.dy - h / 2,
-        pinned: hasOff,
+        x: p.baseX + dx - w / 2,
+        y: p.baseY + dy - h / 2,
+        pinned,
       };
-      if (!hasOff) fresh.push(item);
       p._item = item;
+      if (!pinned) autoItems.push(item);
     });
     measure.remove();
 
-    if (fresh.length) {
-      resolveLabelCollisions(preferred.map((p) => p._item), stageW, stageH);
-      fresh.forEach((it) => {
-        valueLabelOffsets.set(it.key, {
-          dx: it.x + it.w / 2 - it.baseX,
-          dy: it.y + it.h / 2 - it.baseY,
-        });
+    if (autoItems.length) {
+      resolveLabelCollisions(autoItems, stageW, stageH, {
+        maxDrift: tiny ? 18 : compact ? 24 : 32,
+        pad: tiny ? 2 : 3,
+        push: tiny ? 1.6 : 2.2,
       });
     }
 
     layer.innerHTML = "";
     preferred.forEach((p) => {
-      const off = valueLabelOffsets.get(p.key) || { dx: 0, dy: 0 };
+      const it = p._item;
       const node = document.createElement("div");
       node.className = labelClass;
       node.dataset.key = p.key;
@@ -4099,12 +5301,17 @@
       node.style.setProperty("--vl-border", p.color);
       node.style.setProperty("--vl-ink", p.ink);
       layer.appendChild(node);
-      const w = node.offsetWidth;
-      const h = node.offsetHeight;
-      let left = p.baseX + off.dx - w / 2;
-      let top = p.baseY + off.dy - h / 2;
-      left = Math.max(2, Math.min(left, stageW - w - 2));
-      top = Math.max(2, Math.min(top, stageH - h - 2));
+      const w = node.offsetWidth || it.w;
+      const h = node.offsetHeight || it.h;
+      let left = it.x;
+      let top = it.y;
+      // 自動配置は実寸で再クランプ（測定と描画の差を吸収）
+      if (!it.pinned) {
+        left = it.x + (it.w - w) / 2;
+        top = it.y + (it.h - h) / 2;
+      }
+      left = Math.max(1, Math.min(left, stageW - w - 1));
+      top = Math.max(1, Math.min(top, stageH - h - 1));
       node.style.left = left + "px";
       node.style.top = top + "px";
       bindValueLabelDrag(node, stage, canDrag);
@@ -4217,8 +5424,8 @@
         },
         layout: {
           padding: multi
-            ? { top: 64, bottom: 72, left: 88, right: 88 }
-            : { top: 52, bottom: 60, left: 76, right: 76 },
+            ? { top: 48, bottom: 56, left: 64, right: 64 }
+            : { top: 40, bottom: 48, left: 56, right: 56 },
         },
         interaction: { mode: "nearest", intersect: false },
         onClick: onOverallChartClick,
@@ -4239,6 +5446,11 @@
           },
           datalabels: {
             display: false,
+          },
+          fixedRadarRadius: {
+            enabled: true,
+            radiusRatio: 0.58,
+            labelReserve: 56,
           },
         },
         scales: {
@@ -4309,8 +5521,7 @@
       const canvasId = `chartItem${fi}`;
       const useBar = preferItemBarChart(force);
       box.innerHTML = `
-        <div>
-          <h3>${force.name}</h3>
+        <div class="item-chart-col">
           ${useBar ? `<div class="legend legend-compact">${legendHtml()}</div>` : ""}
           <div class="chart-wrap${useBar ? " bar-chart" : ""}" id="itemStage${fi}">
             <canvas id="${canvasId}"></canvas>
@@ -4320,7 +5531,10 @@
             <button type="button" class="secondary" data-export-force="${fi}">この力を画像で書き出す</button>
           </div>
         </div>
-        <div class="item-side-table">${forceItemsTableHtml(force, entries)}</div>
+        <div class="item-table-col">
+          <h3>${force.name}</h3>
+          <div class="item-side-table">${forceItemsTableHtml(force, entries)}</div>
+        </div>
       `;
       el.itemCharts.appendChild(box);
       box.querySelectorAll("[data-export-force]").forEach((btn) => {
@@ -4350,7 +5564,10 @@
         options: itemChartOptions(force, multi, () => layoutItemValueLabels(fi)),
       });
     });
-    requestAnimationFrame(() => layoutAllItemValueLabels());
+    requestAnimationFrame(() => {
+      syncScreenItemRadarSizes();
+      layoutAllItemValueLabels();
+    });
   }
 
   function renderScoreMapTable() {
@@ -4436,8 +5653,51 @@
   });
 
   on(el.btnPrint, "click", () => {
-    updatePrintTitle();
-    window.print();
+    beginPrintGuard();
+    try {
+      preparePrintLayout();
+    } catch (err) {
+      console.error("preparePrintLayout", err);
+    }
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        try {
+          resizeChartsForPrint();
+          forceDrawChart(overallChart);
+          itemCharts.forEach(forceDrawChart);
+        } catch (_) { /* ignore */ }
+        setTimeout(() => window.print(), 60);
+      });
+    });
+  });
+
+  window.addEventListener("beforeprint", () => {
+    beginPrintGuard();
+    try {
+      preparePrintLayout();
+    } catch (err) {
+      console.error("beforeprint preparePrintLayout", err);
+    }
+  });
+  window.addEventListener("afterprint", () => {
+    endPrintGuard();
+  });
+  // 印刷メディアへ切り替わったとき：作り直さず、印刷用の設定とサイズを再適用するだけ。
+  // matches:false ではプレビュー表示中でも発火するため、復元は絶対に行わない。
+  try {
+    window.matchMedia("print").addEventListener("change", (e) => {
+      if (!e.matches) return;
+      beginPrintGuard();
+      try {
+        preparePrintLayout();
+      } catch (err) {
+        console.error("matchMedia preparePrintLayout", err);
+      }
+    });
+  } catch (_) { /* ignore */ }
+  // afterprint が来ない環境（Safari 等）向けのフォールバック
+  window.addEventListener("focus", () => {
+    if (printingGuard) endPrintGuard();
   });
 
   ["metaGrade", "metaClass", "metaTeacher", "metaNote"].forEach((id) => {
@@ -4537,6 +5797,11 @@
   });
   document.addEventListener("scroll", hideChartTooltip, true);
   window.addEventListener("resize", hideChartTooltip);
+  let screenRadarResizeTimer = null;
+  window.addEventListener("resize", () => {
+    clearTimeout(screenRadarResizeTimer);
+    screenRadarResizeTimer = setTimeout(() => syncScreenItemRadarSizes(), 120);
+  });
 
   on(el.btnEnterData, "click", () => setAppRole("data"));
   on(el.btnEnterWrite, "click", () => setAppRole("write"));
