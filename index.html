@@ -4784,10 +4784,6 @@
   const POSTER_TILE_ROWS = 3;
   const POSTER_TILE_COUNT = POSTER_TILE_COLS * POSTER_TILE_ROWS;
 
-  function posterMapSrcToTile(sx, srcSpan, imgCoord, tileOut) {
-    return ((imgCoord - sx) / srcSpan) * tileOut;
-  }
-
   function posterTileSourceRect(col, row, imgW, imgH) {
     const cellW = imgW / POSTER_TILE_COLS;
     const cellH = imgH / POSTER_TILE_ROWS;
@@ -4850,15 +4846,11 @@
   }
 
   function drawPosterTileGuides(tctx, tileW, tileH, rect, col, row) {
-    const crossX = posterMapSrcToTile(rect.sx, rect.srcW, rect.halfW, tileW);
-    const crossY = posterMapSrcToTile(rect.sy, rect.srcH, rect.halfH, tileH);
-    const lw = Math.max(5, Math.round(tileW / 420));
     const dash = Math.max(16, Math.round(tileW / 60));
-    const cross = Math.max(32, Math.round(tileW / 50));
     const edgeInset = Math.max(10, Math.round(tileW / 180));
     tctx.save();
     tctx.strokeStyle = "rgba(40, 100, 110, 0.55)";
-    tctx.lineWidth = Math.max(2, lw - 2);
+    tctx.lineWidth = Math.max(2, Math.round(tileW / 420));
     tctx.setLineDash([dash, Math.round(dash * 0.7)]);
     if (col < POSTER_TILE_COLS - 1) {
       const x = tileW - edgeInset;
@@ -4888,27 +4880,6 @@
       tctx.lineTo(tileW, y + 0.5);
       tctx.stroke();
     }
-    const crossOnTile =
-      rect.halfW >= rect.sx &&
-      rect.halfW < rect.sx + rect.srcW &&
-      rect.halfH >= rect.sy &&
-      rect.halfH < rect.sy + rect.srcH;
-    if (!crossOnTile) {
-      tctx.restore();
-      return;
-    }
-    tctx.setLineDash([]);
-    tctx.strokeStyle = "rgba(210, 45, 45, 0.92)";
-    tctx.lineWidth = lw + 1;
-    tctx.beginPath();
-    tctx.moveTo(crossX - cross, crossY);
-    tctx.lineTo(crossX + cross, crossY);
-    tctx.moveTo(crossX, crossY - cross);
-    tctx.lineTo(crossX, crossY + cross);
-    tctx.stroke();
-    tctx.beginPath();
-    tctx.arc(crossX, crossY, cross * 0.5, 0, Math.PI * 2);
-    tctx.stroke();
     tctx.restore();
   }
 
@@ -5044,7 +5015,7 @@
       "左下", "下", "右下",
     ];
     const posterSubHint =
-      "3×3＝9枚のA3横。①<strong>1/9（左上）</strong>から左→右・上→下に貼る。②隣の枚は<strong>絵の端を隙間なく並べる</strong>。③<strong>赤い十字</strong>がある枚はレーダー中心の目安。④薄い点線は貼り目（貼ったら消してOK）。";
+      "3×3＝9枚のA3横。①<strong>1/9（左上）</strong>から左→右・上→下に貼る。②隣の枚は<strong>絵の端を隙間なく並べる</strong>。③薄い点線は貼り目の目安（貼ったら消してOK）。";
     let tileIndex = 0;
     for (let row = 0; row < POSTER_TILE_ROWS; row++) {
       for (let col = 0; col < POSTER_TILE_COLS; col++) {
