@@ -461,6 +461,37 @@
       font-variant-numeric: tabular-nums;
       letter-spacing: 0;
     }
+    /* 三角レーダー：普通表示は読みやすめ（五角形は value-label-sm のまま） */
+    .item-charts .value-label.value-label-sm {
+      font-size: 0.82rem;
+      font-weight: 800;
+      padding: 1px 4px 1px 2px;
+    }
+    .item-charts .value-label.value-label-sm .vl-round,
+    .chart-wrap-popup .value-label.value-label-sm .vl-round {
+      min-width: 1.08em;
+      height: 1.08em;
+      font-size: 0.66em;
+    }
+    /* 黒板用2×2キャプチャ時だけ（画面用クラスは直後に外す） */
+    #overallStage.poster-capture-labels .value-label {
+      font-size: 44px;
+      font-weight: 800;
+      padding: 10px 20px 10px 12px;
+      gap: 10px;
+      border-width: 4px;
+      box-shadow: 0 2px 8px rgba(26, 46, 53, 0.14);
+    }
+    #overallStage.poster-capture-labels .value-label .vl-round {
+      min-width: 1.3em;
+      height: 1.3em;
+      font-size: 0.7em;
+    }
+    .chart-wrap-popup .value-label.value-label-sm {
+      font-size: 0.82rem;
+      font-weight: 800;
+      padding: 1px 4px 1px 2px;
+    }
     .value-label:active {
       cursor: grabbing;
       z-index: 5;
@@ -1201,6 +1232,17 @@
 
     .print-only { display: none; }
 
+    .poster-print-root { display: none; }
+    .blank-chart-hint {
+      margin: 0 0 8px;
+      padding: 8px 12px;
+      background: #eef6f5;
+      border: 1px solid #c5e0dc;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      color: #15555c;
+    }
+
     /* 印刷準備中に挿入するグラフ画像（通常は非表示、印刷時・準備中のみ使う） */
     .print-chart-snap {
       display: block;
@@ -1218,7 +1260,8 @@
         height: auto;
         overflow: hidden;
       }
-      .no-print { display: none !important; }
+      .no-print,
+      .blank-chart-hint { display: none !important; }
       .print-only { display: block !important; }
       .modal-overlay { display: none !important; }
       header.app-header { display: none !important; }
@@ -1228,8 +1271,83 @@
         margin: 7mm;
       }
 
+      body.print-poster-mode .wrap {
+        display: block !important;
+        max-width: none;
+        padding: 0;
+        height: auto;
+      }
+      body.print-poster-mode .wrap > *:not(#printTitle):not(#posterPrintRoot) {
+        display: none !important;
+      }
+      body.print-poster-mode #posterPrintRoot {
+        display: block !important;
+      }
+      body.print-poster-mode #printTitle {
+        display: none !important;
+      }
+      /* A3横・余白7mm → 有効高さ約283mm。287mm+272mm画像だと1タイルが2枚に割れ、奇数番が白く見える */
+      .poster-print-page {
+        width: 100%;
+        height: auto;
+        max-height: 283mm;
+        box-sizing: border-box;
+        page-break-inside: avoid;
+        break-inside: avoid;
+        page-break-after: always;
+        break-after: page;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        position: relative;
+        padding: 1mm 3mm 2mm;
+        overflow: hidden;
+      }
+      .poster-print-page:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+      .poster-print-meta {
+        width: 100%;
+        flex: 0 0 auto;
+        font-size: 8pt;
+        font-weight: 700;
+        color: #15555c;
+        margin: 0 0 0.5mm;
+        text-align: center;
+        line-height: 1.15;
+      }
+      .poster-print-meta .sub {
+        font-size: 6.5pt;
+        font-weight: 600;
+        color: #5a7179;
+      }
+      .poster-tile-wrap {
+        flex: 1 1 auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        min-height: 0;
+        position: relative;
+      }
+      .poster-tile-wrap img {
+        /* 見出しを最小にし、タイル画像をページいっぱいに */
+        width: 268mm;
+        height: 268mm;
+        max-width: 268mm;
+        max-height: 268mm;
+        object-fit: fill;
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+      }
+      .poster-crop-mark {
+        display: none;
+      }
+
       /* 左右＝黄金比（φ : 1 ≒ 1.618 : 1）左＝全体、右＝項目別 */
-      .wrap {
+      body:not(.print-poster-mode) .wrap {
         max-width: none;
         padding: 0;
         display: grid;
@@ -1798,7 +1916,7 @@
       <article class="role-card data">
         <div class="who">集計・グラフ</div>
         <h2>Excelを読み込んで見る</h2>
-        <p>Forms／共同編集の Excel を読み込み、学級平均のレーダーチャートを表示します。先生も児童生徒も使えます。画像で書き出して共有できます。</p>
+        <p>Forms／協働編集の Excel を読み込み、学級平均のレーダーチャートを表示します。先生も児童生徒も使えます。画像で書き出して共有できます。</p>
         <button type="button" id="btnEnterData">集計・グラフを開く</button>
       </article>
       <article class="role-card write">
@@ -1820,7 +1938,8 @@
       <div class="toolbar no-print">
         <button type="button" class="secondary" id="btnBackHome">ホームへ</button>
         <button type="button" class="secondary data-only" id="btnSample">サンプルデータで試す</button>
-        <button type="button" class="data-only" id="btnPrint" disabled>印刷</button>
+        <button type="button" class="data-only" id="btnPrint" disabled title="A3横・全体＋項目別を1枚">印刷（A3・1枚）</button>
+        <button type="button" class="data-only secondary" id="btnPrintPoster" disabled title="五角形レーダーを3×3＝9枚のA3横に分割">印刷（黒板用・3×3）</button>
       </div>
     </header>
 
@@ -1856,7 +1975,7 @@
 
     <section class="panel no-print data-only" id="uploadPanel">
       <h2>回答データの登録（第1〜4回）</h2>
-      <p style="margin:0 0 12px;color:var(--muted);font-size:0.9rem;">読み込む表は <strong>FormsのExcelと同じ形式（Sheet1）</strong> です。選んだ学年段階の項目数に合わせて集計します。読み込み後は下のグラフを確認し、必要なら<strong>画像で書き出して</strong>共有できます。</p>
+      <p style="margin:0 0 12px;color:var(--muted);font-size:0.9rem;">読み込む表は <strong>FormsのExcelと同じ形式（Sheet1）</strong> です。選んだ学年段階の項目数に合わせて集計します。読み込み後は下のグラフを確認し、必要なら<strong>画像で書き出して</strong>共有できます。Excelがなくても、下に<strong>記入用の空レーダー</strong>が表示され、<strong>印刷（A3・1枚）</strong>または<strong>印刷（黒板用・3×3）</strong>で出力できます。</p>
       <div class="rounds" id="rounds">
         <div class="round-card" data-round="0" style="--round-color:#2a9aa6">
           <h3><i class="dot" style="background:#2a9aa6"></i>第1回</h3>
@@ -1920,6 +2039,7 @@
     </section>
 
     <div class="print-only" id="printTitle"></div>
+    <div class="print-only poster-print-root" id="posterPrintRoot" aria-hidden="true"></div>
 
     <section class="panel" id="resultSection" hidden>
       <h2 id="resultHeading">全体グラフ（5つの力）</h2>
@@ -1998,10 +2118,10 @@
 
     <section class="panel data-only" id="itemSection" hidden>
       <div class="item-section-head no-print">
-        <h2>項目別グラフと数値（0〜4）</h2>
+        <h2>項目別グラフと数値（0〜5・平均）</h2>
         <button type="button" class="mode-btn" id="btnExportItems">項目別を画像で書き出す</button>
       </div>
-      <h2 class="print-only" style="margin:0 0 14px;">項目別グラフと数値（0〜4）</h2>
+      <h2 class="print-only" style="margin:0 0 14px;">項目別グラフと数値（0〜5・平均）</h2>
       <div class="legend" id="legendItems"></div>
       <div class="item-charts" id="itemCharts"></div>
     </section>
@@ -2092,22 +2212,26 @@
 
   const CIRCLED = ["①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨", "⑩", "⑪", "⑫", "⑬", "⑭", "⑮"];
 
+  /** 三角レーダー・項目平均の満点（5段階） */
+  const ITEM_SCORE_MAX = 5;
+
   const SCORE_MAP_COMMON = [
-    { text: "とてもそう思う", score: 4 },
-    { text: "そう思う", score: 3 },
-    { text: "あまりそう思わない", score: 2 },
-    { text: "そう思わない", score: 1 },
-    { text: "とてもあてはまる", score: 4 },
-    { text: "少しあてはまる", score: 3 },
-    { text: "あまりあてはまらない", score: 2 },
+    { text: "とてもそう思う", score: 5 },
+    { text: "そう思う", score: 4 },
+    { text: "あまりそう思わない", score: 3 },
+    { text: "そう思わない", score: 2 },
+    { text: "とてもあてはまる", score: 5 },
+    { text: "少しあてはまる", score: 4 },
+    { text: "あまりあてはまらない", score: 3 },
     { text: "まったくあてはまらない", score: 1 },
     { text: "よくあてはまる", score: 4 },
     { text: "ややあてはまる", score: 3 },
-    { text: "あてはまらない", score: 1 },
-    { text: "はいそうです", score: 4 },
-    { text: "すこしそうです", score: 3 },
-    { text: "すこしちがいます", score: 2 },
-    { text: "いいえちがいます", score: 1 },
+    { text: "あてはまらない", score: 2 },
+    { text: "はいそうです", score: 5 },
+    { text: "すこしそうです", score: 4 },
+    { text: "すこしちがいます", score: 3 },
+    { text: "いいえちがいます", score: 2 },
+    { text: "5", score: 5 },
     { text: "4", score: 4 },
     { text: "3", score: 3 },
     { text: "2", score: 2 },
@@ -2233,7 +2357,7 @@
   }
 
   function forceMaxSum(force) {
-    return force.itemIds.length * 4;
+    return force.itemIds.length * ITEM_SCORE_MAX;
   }
 
   const SKIP_HEADERS = [
@@ -2265,6 +2389,8 @@
     btnAddScore: document.getElementById("btnAddScore"),
     btnResetScore: document.getElementById("btnResetScore"),
     btnPrint: document.getElementById("btnPrint"),
+    btnPrintPoster: document.getElementById("btnPrintPoster"),
+    posterPrintRoot: document.getElementById("posterPrintRoot"),
     btnSample: document.getElementById("btnSample"),
     btnEnterData: document.getElementById("btnEnterData"),
     btnEnterWrite: document.getElementById("btnEnterWrite"),
@@ -2409,7 +2535,7 @@
     } else {
       setBoardMode("chart");
       updateSectionVisibility();
-      if (rounds.some(Boolean)) refreshAll();
+      refreshAll();
     }
   }
 
@@ -2721,6 +2847,7 @@
   }
 
   function roundLabel(i) {
+    if (i < 0) return "記入用";
     return `第${i + 1}回`;
   }
 
@@ -2870,7 +2997,7 @@
 
   function clampScore(n) {
     if (!Number.isFinite(n)) return null;
-    return Math.min(4, Math.max(0, n));
+    return Math.min(ITEM_SCORE_MAX, Math.max(0, n));
   }
 
   function aggregate(rows, columnMap) {
@@ -2907,7 +3034,7 @@
     if (el.gradeBand) el.gradeBand.value = gradeBandId;
     if (el.gradeBandHint) {
       el.gradeBandHint.textContent =
-        `${band.shortLabel}の設問に合わせて集計します（各${band.axisWord}の％＝項目平均の合計÷${band.forces[0].itemIds.length * 4}×100）。`;
+        `${band.shortLabel}の設問に合わせて集計します（各${band.axisWord}の％＝項目平均の合計÷${band.forces[0].itemIds.length * ITEM_SCORE_MAX}×100）。`;
     }
     if (el.resultHeading) el.resultHeading.textContent = band.resultHeading;
     ROLE_COPY.data.heading = band.resultHeading;
@@ -2966,7 +3093,10 @@
     if (el.btnRemap) el.btnRemap.disabled = !rounds.some(Boolean);
     renderRoundSlots();
     if (rounds.some(Boolean)) refreshAll();
-    else {
+    else if (appRole === "data") {
+      renderBlankCharts();
+      updateSectionVisibility();
+    } else {
       destroyCharts();
       if (el.summaryOverall) el.summaryOverall.innerHTML = "";
       if (el.forceGuide) el.forceGuide.innerHTML = "";
@@ -3028,7 +3158,7 @@
       const { headers, rows, sheetName } = await readWorkbook(file);
       if (!rows.length) {
         showMsg(
-          `「${sheetName}」に回答行が見つかりませんでした。共同編集ブックなら、Excelで開いてSheet1を保存し直してから再度読み込んでください（数式の結果がファイルに残ります）。`,
+          `「${sheetName}」に回答行が見つかりませんでした。協働編集ブックなら、Excelで開いてSheet1を保存し直してから再度読み込んでください（数式の結果がファイルに残ります）。`,
           "error"
         );
         return;
@@ -3568,7 +3698,7 @@
     ctx.font = "bold 12px 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', Meiryo, sans-serif";
     ctx.fillStyle = "#15555c";
     ctx.textAlign = "left";
-    ctx.fillText("項目の内容と数値（0〜4）", x + padX, y + headH / 2);
+    ctx.fillText("項目の内容と数値（0〜5・平均）", x + padX, y + headH / 2);
 
     entries.forEach(({ i }, idx) => {
       const cx = x + padX + labelW + valueW * idx + valueW / 2;
@@ -3672,7 +3802,7 @@
     const nameW = ctx.measureText(force.name).width;
     ctx.font = "12px 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', Meiryo, sans-serif";
     ctx.fillStyle = "#5a7179";
-    ctx.fillText(force.hint + "（項目平均 0〜4）", pad + nameW + 12, pad + titleH / 2);
+    ctx.fillText(force.hint + "（項目平均 0〜5）", pad + nameW + 12, pad + titleH / 2);
 
     const bodyTop = pad + titleH;
     ctx.drawImage(chartCanvas, pad, bodyTop, chartW, chartH);
@@ -3753,7 +3883,7 @@
       ctx.fillStyle = "#15555c";
       ctx.font = "bold 16px 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', Meiryo, sans-serif";
       ctx.textBaseline = "middle";
-      ctx.fillText("項目別グラフと数値（0〜4）", 12, titleBand / 2);
+      ctx.fillText("項目別グラフと数値（0〜5・平均）", 12, titleBand / 2);
 
       let y = titleBand;
       parts.forEach((p, i) => {
@@ -3778,16 +3908,61 @@
       el.resultSection.hidden = false;
       el.itemSection.hidden = true;
       if (el.btnPrint) el.btnPrint.disabled = true;
+      if (el.btnPrintPoster) el.btnPrintPoster.disabled = true;
       return;
     }
-    const showBoard = hasData || boardMode === "photo" || hasBoardPhoto;
+    const blank = isBlankChartMode();
+    const showBoard = hasData || blank || boardMode === "photo" || hasBoardPhoto;
     el.resultSection.hidden = !showBoard;
-    el.itemSection.hidden = !hasData;
-    if (el.btnPrint) el.btnPrint.disabled = !showBoard;
+    el.itemSection.hidden = !(hasData || blank);
+    const canPrintChart = showBoard && boardMode === "chart" && (hasData || blank);
+    if (el.btnPrint) el.btnPrint.disabled = !canPrintChart;
+    if (el.btnPrintPoster) el.btnPrintPoster.disabled = !canPrintChart;
   }
 
   let printingGuard = false;
   let printGuardTimer = 0;
+  /** @type {"sheet"|"poster"} */
+  let pendingPrintLayout = "sheet";
+  let posterPrintPrepared = false;
+
+  function isBlankChartMode() {
+    return appRole === "data" && !rounds.some(Boolean);
+  }
+
+  function syntheticBlankRound() {
+    const itemAverages = new Array(itemCount()).fill(NaN);
+    const forcePercents = FORCES.map(() => NaN);
+    return {
+      itemAverages,
+      forcePercents,
+      responseCount: 0,
+      fileName: "",
+      label: "記入用",
+    };
+  }
+
+  function chartRoundEntries() {
+    const live = activeRoundEntries();
+    if (live.length) return live;
+    if (isBlankChartMode()) return [{ i: -1, r: syntheticBlankRound() }];
+    return [];
+  }
+
+  function ensureChartBoardVisible() {
+    if (appRole !== "data") return;
+    boardMode = "chart";
+    if (el.resultSection) el.resultSection.hidden = false;
+    if (el.itemSection) el.itemSection.hidden = false;
+  }
+
+  function renderBlankCharts() {
+    ensureChartBoardVisible();
+    if (boardMode === "chart") renderOverallChart();
+    renderItemCharts();
+    renderLegend();
+    applyBoardMode();
+  }
 
   function refreshAll() {
     // 印刷残骸（非表示 canvas / !important サイズ）を先に掃除してから描画
@@ -3804,6 +3979,10 @@
     updatePrintTitle();
 
     if (!hasData) {
+      if (appRole === "data") {
+        renderBlankCharts();
+        return;
+      }
       destroyCharts();
       if (boardMode === "photo" || hasBoardPhoto) {
         applyBoardMode();
@@ -3826,7 +4005,7 @@
     const c = (el.metaClass && el.metaClass.value || "").trim();
     const t = (el.metaTeacher && el.metaTeacher.value || "").trim();
     const n = (el.metaNote && el.metaNote.value || "").trim();
-    const parts = ["学級力アンケート結果"];
+    const parts = [isBlankChartMode() ? "学級力アンケート（記入用・空のレーダー）" : "学級力アンケート結果"];
     if (g || c) parts.push([g, c].filter(Boolean).join(" "));
     if (t) parts.push(t);
     if (n) parts.push(n);
@@ -3877,6 +4056,10 @@
     clearTimeout(printGuardTimer);
     printGuardTimer = setTimeout(() => {
       printingGuard = false;
+      document.body.classList.remove("print-poster-mode");
+      pendingPrintLayout = "sheet";
+      posterPrintPrepared = false;
+      if (el.posterPrintRoot) el.posterPrintRoot.innerHTML = "";
       recoverScreenCharts();
     }, 400);
   }
@@ -3984,21 +4167,56 @@
     });
   }
 
+  /** レーダー印刷用：中心方向へ向け、内側に回ごと積む（左右の頂点で縦積みだけだと重なる） */
+  function radarPrintDatalabelAlign(ctx) {
+    const sc = ctx.chart.scales && ctx.chart.scales.r;
+    const el = ctx.element;
+    if (!sc || !el || !Number.isFinite(el.x) || !Number.isFinite(el.y)) return "end";
+    const dx = sc.xCenter - el.x;
+    const dy = sc.yCenter - el.y;
+    if (Math.hypot(dx, dy) < 1) return "end";
+    return (Math.atan2(dy, dx) * 180) / Math.PI;
+  }
+
+  function radarPrintDatalabelOffset(ctx, p) {
+    const sc = ctx.chart.scales && ctx.chart.scales.r;
+    const el = ctx.element;
+    const seriesCount = Math.max(1, p.seriesCount);
+    const idx = ctx.datasetIndex;
+    const scale = p.scale || 1;
+    const stackBase = p.stackBase * scale;
+    const stackStep = p.stackStep * scale;
+    const single = (p.singleOffset != null ? p.singleOffset : 6) * scale;
+    const labelSize = (p.fontSize || 11) * scale;
+    if (seriesCount <= 1) return single;
+    const want = stackBase + idx * stackStep;
+    if (!sc || !el || !Number.isFinite(el.x) || !Number.isFinite(el.y)) return want;
+    const distToCenter = Math.hypot(el.x - sc.xCenter, el.y - sc.yCenter);
+    const innerPad = Math.max(6 * scale, (sc.drawingArea ? sc.drawingArea * 0.06 : 18));
+    const room = Math.max(0, distToCenter - innerPad);
+    const totalIdeal = stackBase + (seriesCount - 1) * stackStep;
+    if (room >= totalIdeal) return want;
+    const minStep = Math.max(labelSize * 1.12, stackStep * 0.55);
+    const step =
+      seriesCount > 1
+        ? Math.max(minStep, (room - stackBase * 0.35) / (seriesCount - 1))
+        : 0;
+    return Math.min(room, stackBase * 0.35 + idx * step);
+  }
+
   function printDataLabelsOptions(kind) {
     const entries = activeRoundEntries();
+    if (!entries.length) {
+      return { display: false };
+    }
     const isOverall = kind === "overall";
     const isBar = kind === "item-bar";
     const seriesCount = Math.max(1, entries.length);
-    /*
-      複数回を重ねるときの数値ラベル配置。
-      点のまわりに扇状に散らす方式は、値が近いと点自体が密集するため必ず重なる。
-      また斜め方向に積むと、ラベルが横長（幅は高さの2倍以上）なので縦の間隔が足りず重なる。
-      そこで「必ず真下または真上」＝縦一列に、回の順で積む。
-      向きは中心側にして、外側の項目名ラベルを避けつつ空いている三角の内側を使う。
-    */
     const stackInward = !isBar && seriesCount > 1;
     const stackStep = isOverall ? 17 : seriesCount >= 4 ? 10.5 : 13;
     const stackBase = isOverall ? 9 : seriesCount >= 4 ? 2.5 : 4;
+    const fontSize = isOverall ? (seriesCount >= 4 ? 10 : 11) : seriesCount >= 4 ? 7.4 : 8.4;
+    const offsetParams = { seriesCount, stackBase, stackStep, fontSize, singleOffset: isOverall ? 6 : 2 };
 
     return {
       display: true,
@@ -4010,25 +4228,12 @@
           return seriesCount <= 1 ? "end" : ctx.datasetIndex === 0 ? -26 : 26;
         }
         if (!stackInward) return "end";
-        // 頂点方向は -90° + 360°/n * i（0°=右, 時計回り）。
-        // 上側の頂点なら真下(90°)へ、下側の頂点なら真上(-90°)へ積む＝常に中心側の縦一列。
-        const n = (ctx.chart.data.labels && ctx.chart.data.labels.length) || 1;
-        const angle = (-90 + (360 / n) * ctx.dataIndex) * (Math.PI / 180);
-        return Math.sin(angle) < 0 ? 90 : -90;
+        return radarPrintDatalabelAlign(ctx);
       },
       offset: (ctx) => {
         if (isBar) return 4 + ctx.datasetIndex * 7;
         if (!stackInward) return isOverall ? 6 : 2;
-        const want = stackBase + ctx.datasetIndex * stackStep;
-        // 縦に積むので、使えるのは点から中心までの「縦方向」の距離だけ。
-        // それを越えると中心を跨いで反対側へ飛ぶので詰める。
-        const sc = ctx.chart.scales && ctx.chart.scales.r;
-        const el = ctx.element;
-        if (sc && el && Number.isFinite(el.y)) {
-          const room = Math.abs(el.y - sc.yCenter) - 3;
-          if (room > 0) return Math.max(0, Math.min(want, room));
-        }
-        return want;
+        return radarPrintDatalabelOffset(ctx, offsetParams);
       },
       backgroundColor: (ctx) => {
         const roundIdx = entries[ctx.datasetIndex]?.i ?? ctx.datasetIndex;
@@ -4044,10 +4249,7 @@
         const roundIdx = entries[ctx.datasetIndex]?.i ?? ctx.datasetIndex;
         return ROUND_COLORS[roundIdx % ROUND_COLORS.length].ink;
       },
-      font: {
-        size: isOverall ? (seriesCount >= 4 ? 10 : 11) : seriesCount >= 4 ? 6.6 : 7.6,
-        weight: "700",
-      },
+      font: { size: fontSize, weight: "700" },
       padding: seriesCount >= 4
         ? { top: 0, bottom: 0, left: 2, right: 2 }
         : { top: 1, bottom: 1, left: 3, right: 3 },
@@ -4056,6 +4258,60 @@
         const mark = CIRCLED[roundIdx] || String(roundIdx + 1);
         if (isOverall) return `${mark}${Math.round(Number(value) * 10) / 10}%`;
         return `${mark}${(Math.round(Number(value) * 10) / 10).toFixed(1)}`;
+      },
+    };
+  }
+
+  /** 黒板用：A3印刷と同じ積み方を高解像度キャンバス用にスケール */
+  function posterPrintDataLabelsOptions(canvasSize) {
+    const entries = activeRoundEntries();
+    if (!entries.length) return { display: false };
+    const size = Math.max(2000, Math.min(4200, canvasSize || 4000));
+    const k = size / 500;
+    const seriesCount = Math.max(1, entries.length);
+    const stackStep = seriesCount >= 4 ? 10.5 : 17;
+    const stackBase = 9;
+    const fontSize = Math.round((seriesCount >= 4 ? 10 : 11) * k);
+    const padSide = Math.round(3 * k);
+    const padVert = Math.max(1, Math.round(1 * k));
+    const offsetParams = {
+      seriesCount,
+      stackBase,
+      stackStep,
+      fontSize: seriesCount >= 4 ? 10 : 11,
+      scale: k,
+      singleOffset: 6,
+    };
+    return {
+      display: true,
+      clamp: false,
+      clip: false,
+      anchor: "center",
+      align: (ctx) => (seriesCount <= 1 ? "end" : radarPrintDatalabelAlign(ctx)),
+      offset: (ctx) => {
+        if (seriesCount <= 1) return 6 * k;
+        return radarPrintDatalabelOffset(ctx, offsetParams);
+      },
+      backgroundColor: (ctx) => {
+        const roundIdx = entries[ctx.datasetIndex]?.i ?? ctx.datasetIndex;
+        return ROUND_COLORS[roundIdx % ROUND_COLORS.length].softBg;
+      },
+      borderColor: (ctx) => {
+        const roundIdx = entries[ctx.datasetIndex]?.i ?? ctx.datasetIndex;
+        return ROUND_COLORS[roundIdx % ROUND_COLORS.length].border;
+      },
+      borderWidth: Math.max(2, Math.round(1.1 * k)),
+      borderRadius: 999,
+      color: (ctx) => {
+        const roundIdx = entries[ctx.datasetIndex]?.i ?? ctx.datasetIndex;
+        return ROUND_COLORS[roundIdx % ROUND_COLORS.length].ink;
+      },
+      font: { size: fontSize, weight: "700" },
+      padding: { top: padVert, bottom: padVert, left: padSide, right: padSide },
+      formatter: (value, ctx) => {
+        const roundIdx = entries[ctx.datasetIndex]?.i ?? ctx.datasetIndex;
+        const mark = CIRCLED[roundIdx] || String(roundIdx + 1);
+        return `${mark}${Math.round(Number(value) * 10) / 10}%`;
       },
     };
   }
@@ -4157,6 +4413,7 @@
           labelReserve: 44,
         };
         clearDatasetDatalabels(overallChart);
+        clearOverallValueLabels();
         plugins.datalabels = printDataLabelsOptions("overall");
         overallChart.update("none");
       } catch (err) {
@@ -4371,7 +4628,9 @@
     }
     // オプション復元だけでは足りないことがあるので再描画
     try {
-      if (rounds.some(Boolean)) {
+      if (appRole === "data" && isBlankChartMode()) {
+        renderBlankCharts();
+      } else if (rounds.some(Boolean)) {
         if (boardMode === "chart") renderOverallChart();
         renderItemCharts();
         renderLegend();
@@ -4520,11 +4779,342 @@
     } catch (_) { /* ignore */ }
   }
 
+  /** 黒板用：A3横を3×3＝9枚並べて大判ポスターにする */
+  const POSTER_TILE_COLS = 3;
+  const POSTER_TILE_ROWS = 3;
+  const POSTER_TILE_COUNT = POSTER_TILE_COLS * POSTER_TILE_ROWS;
+
+  function posterMapSrcToTile(sx, srcSpan, imgCoord, tileOut) {
+    return ((imgCoord - sx) / srcSpan) * tileOut;
+  }
+
+  function posterTileSourceRect(col, row, imgW, imgH) {
+    const cellW = imgW / POSTER_TILE_COLS;
+    const cellH = imgH / POSTER_TILE_ROWS;
+    const sx = Math.floor(col * cellW);
+    const sy = Math.floor(row * cellH);
+    const srcW = Math.max(1, Math.ceil((col + 1) * cellW) - sx);
+    const srcH = Math.max(1, Math.ceil((row + 1) * cellH) - sy);
+    return {
+      sx,
+      sy,
+      srcW,
+      srcH,
+      halfW: imgW / 2,
+      halfH: imgH / 2,
+    };
+  }
+
+  function applyPosterRadarStyle(chart, canvasSize) {
+    const o = rawChartOptions(chart);
+    if (!o || !chart) return;
+    const size = Math.max(2000, Math.min(4200, canvasSize || 4000));
+    const pad = Math.round(size * 0.012);
+    const plugins = ensurePlainObject(o, "plugins");
+    const layout = ensurePlainObject(o, "layout");
+    layout.padding = { top: pad, bottom: pad, left: pad, right: pad };
+    ensurePlainObject(plugins, "legend").display = false;
+    clearDatasetDatalabels(chart);
+    plugins.datalabels = posterPrintDataLabelsOptions(size);
+    plugins.fixedRadarRadius = {
+      enabled: true,
+      radiusRatio: 0.68,
+      labelReserve: Math.round(size * 0.04),
+    };
+    o.animation = false;
+    const r = o.scales && o.scales.r;
+    if (r) {
+      r.grid = { color: "rgba(35, 65, 75, 0.55)", lineWidth: Math.max(4, Math.round(size / 720)) };
+      r.angleLines = { color: "rgba(35, 65, 75, 0.55)", lineWidth: Math.max(4, Math.round(size / 720)) };
+      const tk = ensurePlainObject(r, "ticks");
+      tk.font = { size: Math.round(size * 0.0095), weight: "800" };
+      tk.color = "rgba(35, 65, 75, 0.95)";
+      tk.lineWidth = Math.max(3, Math.round(size / 900));
+      tk.backdropPadding = Math.round(size * 0.004);
+      const pl = ensurePlainObject(r, "pointLabels");
+      pl.font = { size: Math.round(size * 0.0138), weight: "800" };
+      pl.color = "#0a353a";
+      pl.padding = Math.round(size * 0.0028);
+      pl.centerPointLabels = false;
+      pl.callback = (label) => splitForceLabel(label);
+      const lw = Math.max(10, Math.round(size / 280));
+      (chart.data.datasets || []).forEach((ds) => {
+        const dashed = Array.isArray(ds.borderDash) && ds.borderDash.length;
+        ds.borderWidth = dashed ? lw - 2 : lw;
+        ds.pointRadius = dashed ? 0 : Math.max(6, Math.round(size / 420));
+        ds.pointBorderWidth = Math.max(3, Math.round(size / 800));
+        ds.pointBackgroundColor = "#ffffff";
+        ds.pointHoverRadius = ds.pointRadius;
+      });
+    }
+  }
+
+  function drawPosterTileGuides(tctx, tileW, tileH, rect, col, row) {
+    const crossX = posterMapSrcToTile(rect.sx, rect.srcW, rect.halfW, tileW);
+    const crossY = posterMapSrcToTile(rect.sy, rect.srcH, rect.halfH, tileH);
+    const lw = Math.max(5, Math.round(tileW / 420));
+    const dash = Math.max(16, Math.round(tileW / 60));
+    const cross = Math.max(32, Math.round(tileW / 50));
+    const edgeInset = Math.max(10, Math.round(tileW / 180));
+    tctx.save();
+    tctx.strokeStyle = "rgba(40, 100, 110, 0.55)";
+    tctx.lineWidth = Math.max(2, lw - 2);
+    tctx.setLineDash([dash, Math.round(dash * 0.7)]);
+    if (col < POSTER_TILE_COLS - 1) {
+      const x = tileW - edgeInset;
+      tctx.beginPath();
+      tctx.moveTo(x + 0.5, 0);
+      tctx.lineTo(x + 0.5, tileH);
+      tctx.stroke();
+    }
+    if (col > 0) {
+      const x = edgeInset;
+      tctx.beginPath();
+      tctx.moveTo(x + 0.5, 0);
+      tctx.lineTo(x + 0.5, tileH);
+      tctx.stroke();
+    }
+    if (row < POSTER_TILE_ROWS - 1) {
+      const y = tileH - edgeInset;
+      tctx.beginPath();
+      tctx.moveTo(0, y + 0.5);
+      tctx.lineTo(tileW, y + 0.5);
+      tctx.stroke();
+    }
+    if (row > 0) {
+      const y = edgeInset;
+      tctx.beginPath();
+      tctx.moveTo(0, y + 0.5);
+      tctx.lineTo(tileW, y + 0.5);
+      tctx.stroke();
+    }
+    const crossOnTile =
+      rect.halfW >= rect.sx &&
+      rect.halfW < rect.sx + rect.srcW &&
+      rect.halfH >= rect.sy &&
+      rect.halfH < rect.sy + rect.srcH;
+    if (!crossOnTile) {
+      tctx.restore();
+      return;
+    }
+    tctx.setLineDash([]);
+    tctx.strokeStyle = "rgba(210, 45, 45, 0.92)";
+    tctx.lineWidth = lw + 1;
+    tctx.beginPath();
+    tctx.moveTo(crossX - cross, crossY);
+    tctx.lineTo(crossX + cross, crossY);
+    tctx.moveTo(crossX, crossY - cross);
+    tctx.lineTo(crossX, crossY + cross);
+    tctx.stroke();
+    tctx.beginPath();
+    tctx.arc(crossX, crossY, cross * 0.5, 0, Math.PI * 2);
+    tctx.stroke();
+    tctx.restore();
+  }
+
+  /** キャプチャ後の白余白を切り落とし、3×3分割で各タイルのグラフ占有率を上げる */
+  function trimPosterCanvasToContent(srcCanvas) {
+    const w = srcCanvas.width;
+    const h = srcCanvas.height;
+    if (w < 16 || h < 16) return srcCanvas;
+    const ctx = srcCanvas.getContext("2d", { willReadFrequently: true });
+    let img;
+    try {
+      img = ctx.getImageData(0, 0, w, h);
+    } catch (_) {
+      return srcCanvas;
+    }
+    const d = img.data;
+    const step = 5;
+    const inkAt = (x, y) => {
+      const i = (y * w + x) * 4;
+      const a = d[i + 3];
+      if (a < 12) return false;
+      return d[i] < 251 || d[i + 1] < 251 || d[i + 2] < 251;
+    };
+    let minX = w;
+    let minY = h;
+    let maxX = 0;
+    let maxY = 0;
+    for (let y = 0; y < h; y += step) {
+      for (let x = 0; x < w; x += step) {
+        if (!inkAt(x, y)) continue;
+        if (x < minX) minX = x;
+        if (y < minY) minY = y;
+        if (x > maxX) maxX = x;
+        if (y > maxY) maxY = y;
+      }
+    }
+    if (maxX <= minX || maxY <= minY) return srcCanvas;
+    const margin = Math.max(8, Math.round(Math.min(w, h) * 0.008));
+    minX = Math.max(0, minX - margin);
+    minY = Math.max(0, minY - margin);
+    maxX = Math.min(w - 1, maxX + margin);
+    maxY = Math.min(h - 1, maxY + margin);
+    const bw = maxX - minX + 1;
+    const bh = maxY - minY + 1;
+    const side = Math.max(bw, bh);
+    const cx = (minX + maxX) / 2;
+    const cy = (minY + maxY) / 2;
+    let sx = Math.round(cx - side / 2);
+    let sy = Math.round(cy - side / 2);
+    if (sx < 0) sx = 0;
+    if (sy < 0) sy = 0;
+    if (sx + side > w) sx = Math.max(0, w - side);
+    if (sy + side > h) sy = Math.max(0, h - side);
+    const cropW = Math.min(side, w - sx);
+    const cropH = Math.min(side, h - sy);
+    const out = document.createElement("canvas");
+    out.width = cropW;
+    out.height = cropH;
+    const octx = out.getContext("2d");
+    octx.fillStyle = "#ffffff";
+    octx.fillRect(0, 0, cropW, cropH);
+    octx.drawImage(srcCanvas, sx, sy, cropW, cropH, 0, 0, cropW, cropH);
+    return out;
+  }
+
+  function captureOverallRadarCanvas(sizePx) {
+    if (!overallChart) return null;
+    const chart = overallChart;
+    const stage = document.getElementById("overallStage");
+    const size = Math.max(2000, Math.min(4200, sizePx || 4000));
+    const prevOpt = rawChartOptions(chart);
+    const prevResp = prevOpt ? prevOpt.responsive : chart.options.responsive;
+    const prevAsp = prevOpt ? prevOpt.maintainAspectRatio : chart.options.maintainAspectRatio;
+    const prevDpr = prevOpt ? prevOpt.devicePixelRatio : chart.options.devicePixelRatio;
+    try {
+      applyPosterRadarStyle(chart, size);
+      if (stage) applyStageBox(stage, size, size);
+      if (prevOpt) {
+        prevOpt.responsive = false;
+        prevOpt.maintainAspectRatio = false;
+        prevOpt.devicePixelRatio = 1;
+      }
+      chart.resize(size, size);
+      chart.update("none");
+      forceDrawChart(chart);
+      if (typeof chart.draw === "function") chart.draw();
+      const src = chart.canvas;
+      if (!src || src.width < 8 || src.height < 8) {
+        throw new Error("poster capture: canvas empty");
+      }
+      const out = document.createElement("canvas");
+      out.width = size;
+      out.height = size;
+      const ctx = out.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, size, size);
+      ctx.drawImage(src, 0, 0, src.width, src.height, 0, 0, size, size);
+      return out;
+    } catch (err) {
+      console.error("captureOverallRadarCanvas", err);
+      return null;
+    } finally {
+      clearOverallValueLabels();
+      if (prevOpt) {
+        prevOpt.responsive = prevResp;
+        prevOpt.maintainAspectRatio = prevAsp;
+        if (prevDpr !== undefined) prevOpt.devicePixelRatio = prevDpr;
+      }
+      resetStageInlineSize(stage);
+    }
+  }
+
+  function buildPosterPrintPages() {
+    const root = el.posterPrintRoot;
+    if (!root) return;
+    if (posterPrintPrepared && root.childElementCount >= POSTER_TILE_COUNT) return;
+    root.innerHTML = "";
+    if (boardMode !== "chart" || !overallChart) {
+      if (appRole === "data") renderBlankCharts();
+    }
+    if (!overallChart) return;
+
+    let srcCanvas = captureOverallRadarCanvas(4200);
+    if (!srcCanvas) return;
+    srcCanvas = trimPosterCanvasToContent(srcCanvas);
+
+    const W = srcCanvas.width;
+    const H = srcCanvas.height;
+    const tileOut = 2200;
+    const tileLabels = [
+      "左上", "上", "右上",
+      "左", "中央", "右",
+      "左下", "下", "右下",
+    ];
+    const posterSubHint =
+      "3×3＝9枚のA3横。①<strong>1/9（左上）</strong>から左→右・上→下に貼る。②隣の枚は<strong>絵の端を隙間なく並べる</strong>。③<strong>赤い十字</strong>がある枚はレーダー中心の目安。④薄い点線は貼り目（貼ったら消してOK）。";
+    let tileIndex = 0;
+    for (let row = 0; row < POSTER_TILE_ROWS; row++) {
+      for (let col = 0; col < POSTER_TILE_COLS; col++) {
+        const rect = posterTileSourceRect(col, row, W, H);
+
+        const tile = document.createElement("canvas");
+        tile.width = tileOut;
+        tile.height = tileOut;
+        const tctx = tile.getContext("2d");
+        tctx.fillStyle = "#ffffff";
+        tctx.fillRect(0, 0, tileOut, tileOut);
+        tctx.drawImage(srcCanvas, rect.sx, rect.sy, rect.srcW, rect.srcH, 0, 0, tileOut, tileOut);
+        drawPosterTileGuides(tctx, tileOut, tileOut, rect, col, row);
+
+        const page = document.createElement("section");
+        page.className = "poster-print-page";
+        const meta = document.createElement("div");
+        meta.className = "poster-print-meta";
+        meta.innerHTML =
+          `黒板用・5つの力レーダー ${tileIndex + 1}/${POSTER_TILE_COUNT}（${tileLabels[tileIndex]}・${row + 1}行${col + 1}列）` +
+          `<div class="sub">${posterSubHint}</div>`;
+        const wrap = document.createElement("div");
+        wrap.className = "poster-tile-wrap";
+        ["tl", "tr", "bl", "br"].forEach((corner) => {
+          const mark = document.createElement("span");
+          mark.className = "poster-crop-mark " + corner;
+          wrap.appendChild(mark);
+        });
+        const img = document.createElement("img");
+        img.alt = "レーダー " + (tileIndex + 1) + "/" + POSTER_TILE_COUNT;
+        img.width = tileOut;
+        img.height = tileOut;
+        img.src = tile.toDataURL("image/png");
+        wrap.appendChild(img);
+        page.appendChild(meta);
+        page.appendChild(wrap);
+        root.appendChild(page);
+        tileIndex += 1;
+      }
+    }
+
+    posterPrintPrepared = true;
+  }
+
+  function restoreScreenAfterPosterCapture() {
+    if (boardMode !== "chart") return;
+    try {
+      renderOverallChart();
+      requestAnimationFrame(() => layoutOverallValueLabels());
+    } catch (err) {
+      console.error("restoreScreenAfterPosterCapture", err);
+    }
+  }
+
   function preparePrintLayout() {
     try {
       updatePrintTitle();
     } catch (err) {
       console.error("updatePrintTitle", err);
+    }
+    if (pendingPrintLayout === "poster") {
+      if (posterPrintPrepared && el.posterPrintRoot && el.posterPrintRoot.childElementCount >= POSTER_TILE_COUNT) {
+        return;
+      }
+      try {
+        buildPosterPrintPages();
+      } catch (err) {
+        console.error("buildPosterPrintPages", err);
+      }
+      return;
     }
     // canvas を直接印刷（空のスナップ画像で隠さない）
     clearPrintChartSnapshots();
@@ -4542,6 +5132,34 @@
       console.error("preparePrintLayout", err);
       clearPrintChartSnapshots();
     }
+  }
+
+  function launchPrint(layout) {
+    pendingPrintLayout = layout === "poster" ? "poster" : "sheet";
+    posterPrintPrepared = false;
+    document.body.classList.toggle("print-poster-mode", pendingPrintLayout === "poster");
+    ensureChartBoardVisible();
+    if (!overallChart && appRole === "data") renderBlankCharts();
+    beginPrintGuard();
+    const isPoster = pendingPrintLayout === "poster";
+    try {
+      preparePrintLayout();
+    } catch (err) {
+      console.error("preparePrintLayout", err);
+    }
+    if (isPoster) restoreScreenAfterPosterCapture();
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        try {
+          if (pendingPrintLayout === "sheet") {
+            resizeChartsForPrint();
+            forceDrawChart(overallChart);
+            itemCharts.forEach(forceDrawChart);
+          }
+        } catch (_) { /* ignore */ }
+        setTimeout(() => window.print(), isPoster ? 180 : 80);
+      });
+    });
   }
 
   function destroyCharts() {
@@ -4679,12 +5297,16 @@
   }
 
   function legendHtml() {
-    return activeRoundEntries()
+    const live = activeRoundEntries();
+    if (!live.length && isBlankChartMode()) {
+      return `<span class="blank-chart-hint">Excel未登録の<strong>記入用</strong>です。レーダーと項目別の空グラフを印刷できます。</span>`;
+    }
+    return live
       .map(({ i }) => {
-        const c = ROUND_COLORS[i];
+        const c = ROUND_COLORS[Math.max(0, i)];
         return (
           `<span class="leg-item" style="background:${c.softBg};border-color:${c.border};color:${c.ink};">` +
-          `<i style="background:${c.ink};">${i + 1}</i>${roundLabel(i)}</span>`
+          `<i style="background:${c.ink};">${i >= 0 ? i + 1 : "—"}</i>${roundLabel(i)}</span>`
         );
       })
       .join("");
@@ -4792,7 +5414,7 @@
 
   function chartDataset(label, data, colorIdx, multi, seriesIndex = 0, seriesCount = 1, kind = "overall") {
     const c = ROUND_COLORS[colorIdx];
-    const maxVal = kind === "item" || kind === "item-bar" ? 4 : 100;
+    const maxVal = kind === "item" || kind === "item-bar" ? ITEM_SCORE_MAX : 100;
     if (kind === "item-bar") {
       return {
         label,
@@ -4894,7 +5516,7 @@
           },
           y: {
             min: 0,
-            max: 4,
+            max: ITEM_SCORE_MAX,
             beginAtZero: true,
             ticks: {
               stepSize: 1,
@@ -4903,7 +5525,7 @@
             },
             title: {
               display: true,
-              text: "0〜4",
+              text: `0〜${ITEM_SCORE_MAX}`,
               color: "#5a7179",
               font: { size: 11 },
             },
@@ -4941,7 +5563,7 @@
       scales: {
         r: {
           min: 0,
-          max: 4,
+          max: ITEM_SCORE_MAX,
           ticks: { stepSize: 1, backdropColor: "transparent", display: true },
           pointLabels: {
             font: { size: 13, weight: "700" },
@@ -5226,8 +5848,9 @@
     const cx = radarScale ? radarScale.xCenter : 0;
     const cy = radarScale ? radarScale.yCenter : 0;
     const n = entries.length;
+    const posterLarge = !!opts.posterLarge;
     const labelClass = compact ? "value-label value-label-sm" : "value-label";
-    const tiny = Math.min(stageW, stageH) < 180;
+    const tiny = !posterLarge && Math.min(stageW, stageH) < 180;
 
     const preferred = [];
     entries.forEach(({ i: roundIdx, r }, di) => {
@@ -5255,8 +5878,12 @@
           const px = -uy;
           const py = ux;
           // 頂点の少し外側に置く（内側へ逃がすと端へ飛んで見える）
-          const out = tiny ? 9 : compact ? 11 : 14;
-          const sideGap = tiny ? 7 : compact ? 9 : 12;
+          const out = posterLarge
+            ? Math.round(Math.min(stageW, stageH) * 0.024)
+            : tiny ? 9 : compact ? 11 : 14;
+          const sideGap = posterLarge
+            ? Math.round(Math.min(stageW, stageH) * 0.016)
+            : tiny ? 7 : compact ? 9 : 12;
           const side = (di - (n - 1) / 2) * sideGap;
           baseX = x + ux * out + px * side;
           baseY = y + uy * out + py * side;
@@ -5287,8 +5914,14 @@
       measure.style.setProperty("--vl-bg", p.softBg);
       measure.style.setProperty("--vl-border", p.color);
       measure.style.setProperty("--vl-ink", p.ink);
-      const w = Math.max(tiny || compact ? 24 : 44, measure.offsetWidth);
-      const h = Math.max(tiny || compact ? 12 : 24, measure.offsetHeight);
+      const w = Math.max(
+        posterLarge ? 120 : tiny || compact ? 32 : 44,
+        measure.offsetWidth
+      );
+      const h = Math.max(
+        posterLarge ? 56 : tiny || compact ? 16 : 24,
+        measure.offsetHeight
+      );
       const userOff = valueLabelOffsets.get(p.key);
       const pinned = !!userOff;
       const dx = userOff ? userOff.dx : 0;
@@ -5308,9 +5941,9 @@
 
     if (autoItems.length) {
       resolveLabelCollisions(autoItems, stageW, stageH, {
-        maxDrift: tiny ? 18 : compact ? 24 : 32,
-        pad: tiny ? 2 : 3,
-        push: tiny ? 1.6 : 2.2,
+        maxDrift: posterLarge ? Math.round(Math.min(stageW, stageH) * 0.06) : tiny ? 18 : compact ? 24 : 32,
+        pad: posterLarge ? 6 : tiny ? 2 : 3,
+        push: posterLarge ? 5 : tiny ? 1.6 : 2.2,
       });
     }
 
@@ -5396,7 +6029,7 @@
         return `${roundLabel(roundIdx)} / ${item.no}${item.short}`;
       },
       canDrag: () => true,
-      maxVal: 4,
+      maxVal: ITEM_SCORE_MAX,
       compact: true,
     });
   }
@@ -5425,7 +6058,7 @@
         return `${roundLabel(roundIdx)} / ${item.no}${item.short}`;
       },
       canDrag: () => true,
-      maxVal: 4,
+      maxVal: ITEM_SCORE_MAX,
       compact: true,
     });
   }
@@ -5433,11 +6066,32 @@
   function renderOverallChart() {
     const ctx = document.getElementById("chartOverall");
     const labels = FORCES.map((f) => f.name);
-    const entries = activeRoundEntries();
-    const multi = entries.length > 1;
-    const datasets = entries.map(({ i, r }, di) =>
-      chartDataset(roundLabel(i), r.forcePercents.map((v) => (Number.isFinite(v) ? Math.round(v * 10) / 10 : 0)), i, multi, di, entries.length)
-    );
+    const entries = chartRoundEntries();
+    const blank = isBlankChartMode();
+    const live = activeRoundEntries();
+    const multi = live.length > 1;
+    const datasets = blank
+      ? [{
+          label: "記入用",
+          data: FORCES.map(() => 0),
+          borderColor: "rgba(42, 154, 166, 0.45)",
+          backgroundColor: "rgba(42, 154, 166, 0.04)",
+          borderWidth: 1.5,
+          borderDash: [6, 4],
+          pointRadius: 0,
+          pointHoverRadius: 0,
+          fill: true,
+        }]
+      : live.map(({ i, r }, di) =>
+          chartDataset(
+            roundLabel(i),
+            r.forcePercents.map((v) => (Number.isFinite(v) ? Math.round(v * 10) / 10 : 0)),
+            i,
+            multi,
+            di,
+            live.length
+          )
+        );
 
     if (overallChart) overallChart.destroy();
     clearOverallValueLabels();
@@ -5513,8 +6167,22 @@
   }
 
   function forceItemsTableHtml(force, entries) {
+    if (!entries.length) {
+      const rows = force.itemIds.map((id) => {
+        const item = ITEMS[id];
+        return `<tr>
+          <td class="row-label">
+            <span class="item-name">${item.no}${item.short}</span>
+            <span class="item-desc">${escapeHtml(item.desc)}${gradeBandId === "lower" ? "。" : "学級です。"}</span>
+          </td>
+          <td class="num">—</td>
+        </tr>`;
+      }).join("");
+      const forceRow = `<tr><td class="row-label"><strong>${escapeHtml(force.name)}</strong><span class="item-desc">記入用（％）</span></td><td class="num">—</td></tr>`;
+      return `<table><thead><tr><th class="row-label">どんな行動？</th><th>数値</th></tr></thead><tbody>${rows}${forceRow}</tbody></table>`;
+    }
     const head = entries.map(({ i }) =>
-      `<th><span class="swatch" style="background:${ROUND_COLORS[i].softBg};outline:1.5px solid ${ROUND_COLORS[i].border};outline-offset:-1px;"></span>${roundLabel(i)}</th>`
+      `<th><span class="swatch" style="background:${ROUND_COLORS[Math.max(0, i)].softBg};outline:1.5px solid ${ROUND_COLORS[Math.max(0, i)].border};outline-offset:-1px;"></span>${roundLabel(i)}</th>`
     ).join("");
     const rows = force.itemIds.map((id) => {
       const item = ITEMS[id];
@@ -5541,8 +6209,10 @@
 
   function renderItemCharts() {
     el.itemCharts.innerHTML = "";
-    const entries = activeRoundEntries();
-    const multi = entries.length > 1;
+    const live = activeRoundEntries();
+    const entries = chartRoundEntries();
+    const blank = isBlankChartMode();
+    const multi = live.length > 1;
     FORCES.forEach((force, fi) => {
       const box = document.createElement("div");
       box.className = "item-block";
@@ -5570,20 +6240,36 @@
       });
 
       const labels = force.itemIds.map((id) => ITEMS[id].no + ITEMS[id].short);
-      const datasets = entries.map(({ i, r }, di) =>
-        chartDataset(
-          roundLabel(i),
-          force.itemIds.map((id) => {
-            const v = r.itemAverages[id];
-            return Number.isFinite(v) ? Math.round(v * 100) / 100 : 0;
-          }),
-          i,
-          multi,
-          di,
-          entries.length,
-          useBar ? "item-bar" : "item"
-        )
-      );
+      const datasets = blank
+        ? [
+            useBar
+              ? chartDataset("記入用", force.itemIds.map(() => 0), 0, false, 0, 1, "item-bar")
+              : {
+                  label: "記入用",
+                  data: force.itemIds.map(() => 0),
+                  borderColor: "rgba(42, 154, 166, 0.45)",
+                  backgroundColor: "rgba(42, 154, 166, 0.06)",
+                  borderWidth: 1.5,
+                  borderDash: [5, 4],
+                  pointRadius: 0,
+                  pointHoverRadius: 0,
+                  fill: true,
+                },
+          ]
+        : live.map(({ i, r }, di) =>
+            chartDataset(
+              roundLabel(i),
+              force.itemIds.map((id) => {
+                const v = r.itemAverages[id];
+                return Number.isFinite(v) ? Math.round(v * 100) / 100 : 0;
+              }),
+              i,
+              multi,
+              di,
+              live.length,
+              useBar ? "item-bar" : "item"
+            )
+          );
 
       if (itemCharts[fi]) itemCharts[fi].destroy();
       itemCharts[fi] = new Chart(document.getElementById(canvasId), {
@@ -5604,7 +6290,7 @@
       const tr = document.createElement("tr");
       tr.innerHTML = `
         <td><input type="text" data-score-text="${idx}" value="${escapeHtml(row.text)}" /></td>
-        <td style="width:90px;"><input type="number" min="0" max="4" step="1" data-score-val="${idx}" value="${row.score}" /></td>
+        <td style="width:90px;"><input type="number" min="0" max="${ITEM_SCORE_MAX}" step="1" data-score-val="${idx}" value="${row.score}" /></td>
         <td style="width:70px;"><button type="button" class="danger" data-score-del="${idx}">削除</button></td>
       `;
       el.scoreBody.appendChild(tr);
@@ -5680,24 +6366,8 @@
     showMsg("点数対応を初期値に戻し、再集計しました。", "ok");
   });
 
-  on(el.btnPrint, "click", () => {
-    beginPrintGuard();
-    try {
-      preparePrintLayout();
-    } catch (err) {
-      console.error("preparePrintLayout", err);
-    }
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        try {
-          resizeChartsForPrint();
-          forceDrawChart(overallChart);
-          itemCharts.forEach(forceDrawChart);
-        } catch (_) { /* ignore */ }
-        setTimeout(() => window.print(), 60);
-      });
-    });
-  });
+  on(el.btnPrint, "click", () => launchPrint("sheet"));
+  on(el.btnPrintPoster, "click", () => launchPrint("poster"));
 
   window.addEventListener("beforeprint", () => {
     beginPrintGuard();
